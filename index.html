@@ -405,9 +405,10 @@ function parseTyped(text, kind, count, reverse){
   var lim = Math.min(lift ? MAX_SHAFT : MAX_TREADLE, Math.floor(+count) > 0 ? Math.floor(+count) : 99);
   while(/\(([^()]*)\)\s*x\s*(\d+)/.test(s) && guard++ < 200){
     var m = /\(([^()]*)\)\s*x\s*(\d+)/.exec(s);
-    if(m[1].length * Math.min(+m[2], 500) + s.length > 400000) return {ok:false, why:'That repeats out to more picks than this can hold.'};   // checked before building it (r1)
+    if(+m[2] > 2000) return {ok:false, why:'Repeat counts go up to 2000.'};
+    if(m[1].length * +m[2] + s.length > 400000) return {ok:false, why:'That repeats out to more picks than this can hold.'};   // checked before building it (r1)
     s = s.replace(/\(([^()]*)\)\s*x\s*(\d+)/, function(_, inner, k){
-      k = Math.min(+k, 500); var out = []; for(var i = 0; i < k; i++) out.push(inner); return ' ' + out.join(' ') + ' ';
+      k = +k; var out = []; for(var i = 0; i < k; i++) out.push(inner); return ' ' + out.join(' ') + ' ';
     });
   }
   if(/[()]/.test(s)) return {ok:false, why:'A bracket isn\'t closed, or a bracket has no "x" and a number after it (like (1 2 3 4)x3).'};
@@ -425,7 +426,7 @@ function parseTyped(text, kind, count, reverse){
   if(over){
     var w = lift ? 'shafts' : 'treadles', hint = '';
     if(firstOver > 9 && firstOver < 100 && String(firstOver).split('').every(function(c){ return +c >= 1 && +c <= lim; })) hint = ' Did you mean ' + String(firstOver).split('').join(' + ') + ' together? Write it as ' + String(firstOver).split('').join('+') + '.';
-    return {ok:false, why:(lim < 99 ? 'Your loom has ' + lim + ' ' + w + ', and ' + firstOver + ' is more than that.' : 'Numbers go up to ' + Math.min(lim, lift ? MAX_SHAFT : MAX_TREADLE) + '.') + hint};
+    return {ok:false, why:(Math.floor(+count) > 0 ? 'Your loom has ' + lim + ' ' + w + ', and ' + firstOver + ' is more than that.' : 'Numbers go up to ' + lim + '.') + hint};
   }
   if(!picks.length) return {ok:false, why:'Type the ' + (lift ? 'shafts' : 'treadles') + ' in order, like 1 2 3 4 3 2.'};
   if(picks.length > MAX_PICKS) return {ok:false, why:'That is more than ' + MAX_PICKS + ' picks.'};
@@ -513,7 +514,10 @@ function stepFor(plan, nowStep, pick){
 function remapStep(oldPlan, step, newPlan){
   var L = locate(oldPlan, step), i, base = 0;
   if(L.done) return Math.min(step, planLength(newPlan));
-  var bi = Math.min(L.block, newPlan.length - 1), b = newPlan[bi], len = b.to - b.from + 1;
+  var ob = oldPlan[L.block], bi = -1;
+  for(i = 0; i < newPlan.length; i++) if(newPlan[i].from === ob.from && newPlan[i].to === ob.to){ bi = i; break; }   // the same block, even if blocks were added before it (r2 S4)
+  if(bi < 0) bi = Math.min(L.block, newPlan.length - 1);
+  var b = newPlan[bi], len = b.to - b.from + 1;
   if(L.pick < b.from || L.pick > b.to){ var s2 = stepFor(newPlan, 0, L.pick); return s2 === null ? 0 : s2; }
   for(i = 0; i < bi; i++) base += (newPlan[i].to - newPlan[i].from + 1) * newPlan[i].times;
   var rep = L.rep - 1; if(b.times && rep >= b.times) rep = b.times - 1;
@@ -524,10 +528,11 @@ function remapStep(oldPlan, step, newPlan){
 function addTabby(d, a, b){
   a = Math.floor(+a); b = Math.floor(+b);
   if(d.mode !== 'treadle' || !(a >= 1 && a <= MAX_TREADLE && b >= 1 && b <= MAX_TREADLE) || a === b) return null;
-  if(d.picks.length * 2 > MAX_PICKS) return null;
-  var o = JSON.parse(JSON.stringify(d)), picks = [], wc = [], i;
-  for(i = 0; i < d.picks.length; i++){ picks.push(d.picks[i]); picks.push([i % 2 ? b : a]); if(d.weftColors.length){ wc.push(d.weftColors[i] || ''); wc.push(''); } }
-  o.picks = picks; o.weftColors = wc; o.tabby = [a, b];
+  var unit = d.picks.length % 2 ? 2 : 1;   // an odd number of picks would put two A tabbies together where the repeat starts again (r2 M4): use two repeats as one
+  if(d.picks.length * 2 * unit > MAX_PICKS) return null;
+  var o = JSON.parse(JSON.stringify(d)), picks = [], wc = [], i, j, n = d.picks.length;
+  for(j = 0; j < n * unit; j++){ i = j % n; picks.push(d.picks[i]); picks.push([j % 2 ? b : a]); if(d.weftColors.length){ wc.push(d.weftColors[i] || ''); wc.push(''); } }
+  o.picks = picks; o.weftColors = wc; o.tabby = [a, b]; o.tabbyUnit = unit;
   if(o.tieup.length){
     var odd = [], even = []; for(i = 1; i <= o.shafts; i++) (i % 2 ? odd : even).push(i);
     while(o.tieup.length < Math.max(a, b)) o.tieup.push([]);
@@ -537,6 +542,13 @@ function addTabby(d, a, b){
   o.treadles = Math.max(o.treadles, a, b, o.tieup.length);
   o.empty = o.picks.filter(function(p){ return !p.length; }).length;
   return o;
+}
+/* treadles already tied as plain weave (odd shafts / even shafts), for the tabby defaults */
+function tabbyTreadles(d){
+  var odd = [], even = [], a = 0, b = 0, i;
+  for(i = 1; i <= d.shafts; i++) (i % 2 ? odd : even).push(i);
+  d.tieup.forEach(function(t, k){ var s = t.join(','); if(s === odd.join(',') && !a) a = k + 1; else if(s === even.join(',') && !b) b = k + 1; });
+  return a && b ? [a, b] : null;
 }
 function label(d, p){   // "1 + 3", or "—" for an empty pick
   return p && p.length ? p.join(' + ') : '—';
@@ -562,7 +574,7 @@ function cleanDraft(d){
   function cols(a, cap){ return (Array.isArray(a) ? a : []).slice(0, cap).map(function(c){ return /^#[0-9a-f]{6}$/i.test(c) ? c : ''; }); }
   var o = {mode:mode, rising:d.rising !== false, picks:arr(d.picks, lim, MAX_PICKS), tieup:arr(d.tieup, MAX_SHAFT, MAX_TREADLE), threading:arr(d.threading, MAX_SHAFT, MAX_ENDS),
            weftColors:cols(d.weftColors, MAX_PICKS), warpColors:cols(d.warpColors, MAX_ENDS), palette:[], title:String(d.title || '').replace(/[\x00-\x1f\x7f]+/g, ' ').slice(0, 80), typed:!!d.typed,
-           tabby:Array.isArray(d.tabby) && d.tabby.length === 2 ? [Math.floor(+d.tabby[0]) || 0, Math.floor(+d.tabby[1]) || 0] : null};
+           tabby:Array.isArray(d.tabby) && d.tabby.length === 2 ? [Math.floor(+d.tabby[0]) || 0, Math.floor(+d.tabby[1]) || 0] : null, tabbyUnit:d.tabbyUnit === 2 ? 2 : 1};
   var hi = 0, sh = 0; o.picks.forEach(function(p){ p.forEach(function(x){ if(x > hi) hi = x; }); });
   o.tieup.forEach(function(p){ p.forEach(function(x){ if(x > sh) sh = x; }); }); o.threading.forEach(function(p){ p.forEach(function(x){ if(x > sh) sh = x; }); });
   o.shafts = Math.max(Math.min(MAX_SHAFT, +d.shafts || 0), sh, mode === 'lift' ? hi : 0) || (mode === 'lift' ? 4 : 0);
@@ -572,7 +584,7 @@ function cleanDraft(d){
   return o;
 }
 return {parseWif:parseWif, parseTyped:parseTyped, shaftsUp:shaftsUp, canDrawCloth:canDrawCloth, clothRow:clothRow, cleanPlan:cleanPlan,
-        planLength:planLength, locate:locate, stepFor:stepFor, remapStep:remapStep, addTabby:addTabby, label:label, spoken:spoken, fingerprint:fingerprint, cleanDraft:cleanDraft, nums:nums,
+        planLength:planLength, locate:locate, stepFor:stepFor, remapStep:remapStep, addTabby:addTabby, tabbyTreadles:tabbyTreadles, label:label, spoken:spoken, fingerprint:fingerprint, cleanDraft:cleanDraft, nums:nums,
         MAX_PICKS:MAX_PICKS};
 })();
 /*CORE-END*/
@@ -657,6 +669,9 @@ function drain(){
   setTimeout(function(){ SENDING = false; drain(); }, 700);
 }
 function trackOnce(name){ if(ONCE[name]) return; ONCE[name] = 1; track(name); }
+/* once per browser, ever: these count people, not visits (r2 S7: a weaver at the loom every day was "starting" every day) */
+var EVER = (function(){ try{ var o = JSON.parse(localStorage.getItem('tm.ever') || '{}'); return o && typeof o === 'object' ? o : {}; }catch(e){ return {}; } })();
+function trackEver(name){ if(SELFTEST){ trackOnce(name); return; } if(EVER[name] || ONCE[name]) return; ONCE[name] = 1; EVER[name] = 1; try{ localStorage.setItem('tm.ever', JSON.stringify(EVER)); }catch(e){} track(name); }
 /* buy-click: the page is about to leave for Whop, so it can't wait in the queue (r1 code #3): sent at once, tagged copy first */
 function trackNow(name){
   try{
@@ -669,7 +684,7 @@ function trackNow(name){
 /* someone is really here (a mail scanner that renders the page never presses, scrolls or touches anything) */
 var HUMAN = false, onHuman = [];
 ['pointerdown', 'keydown', 'scroll', 'touchstart', 'wheel'].forEach(function(t){ window.addEventListener(t, function(){ if(HUMAN) return; HUMAN = true; onHuman.splice(0).forEach(function(f){ f(); }); }, {capture: true, passive: true}); });
-function started(){ trackOnce('tool-start'); }
+function started(){ trackEver('tool-start'); }
 
 /* ---------- state ---------- */
 function lsGet(k, d){ try{ var t = localStorage.getItem(k); return t ? JSON.parse(t) : d; }catch(e){ return d; } }
@@ -702,22 +717,26 @@ function loadState(){
   if(!raw) return null;
   try{ st = JSON.parse(raw); }catch(e){}
   if(st && st.v === 1 && Array.isArray(st.projects)) st.projects.forEach(function(p){ if(p && !p.draft && typeof p.id === 'string') p.draft = lsGet(DKEY + p.id, null); });
+  var inline = st && Array.isArray(st.projects) ? st.projects.filter(function(p){ return p && p.draft && !lsGet(DKEY + p.id, null); }).map(function(p){ return p.id; }) : [];
   var c = cleanState(st);
+  if(c && inline.length) c.projects.forEach(function(p){ if(inline.indexOf(p.id) >= 0) lsSet(DKEY + p.id, p.draft); });   // an older list with drafts inside: give each its own key before the list is rewritten (r2 M1)
   if(!c){ try{ localStorage.setItem('tm.unreadable.' + Date.now(), raw); }catch(e){} }   // never overwrite what we couldn't read without a copy
   return c;
 }
 var S = loadState() || {v:1, projects:[], voice:false, awake:true};
 var PRO = lsGet(PROKEY, {}) || {};
 function isPro(){ return !!(PRO && (PRO.email || PRO.gift)); }
-var SAVE_OK = true;
-function setSaveOk(ok){ if(ok !== SAVE_OK){ SAVE_OK = ok; $('noSave').classList.toggle('hide', ok); $('wNoSave').classList.toggle('hide', ok); } return ok; }
+var SAVE_OK = true, STORAGE_WORKS = lsSet('tm.probe', 1);   // false: private mode / blocked (the page still works, nothing is kept)
+var DRAFT_BAD = false;   // a draft that didn't save keeps the warning up even if the list saves later (r2 M2)
+function showSave(){ var bad = !SAVE_OK || DRAFT_BAD; $('noSave').classList.toggle('hide', !bad); $('wNoSave').classList.toggle('hide', !bad); }
+function setSaveOk(ok){ SAVE_OK = ok; showSave(); return ok; }
 function save(){
   var meta = {v:1, voice:S.voice, awake:S.awake, projects:S.projects.map(function(p){ var o = {}; Object.keys(p).forEach(function(k){ if(k !== 'draft') o[k] = p[k]; }); return o; })};
   return setSaveOk(lsSet(KEY, meta));
 }
-function saveDraft(p){ return setSaveOk(lsSet(DKEY + p.id, p.draft)); }
+function saveDraft(p){ var ok = lsSet(DKEY + p.id, p.draft); DRAFT_BAD = !ok && STORAGE_WORKS; showSave(); return ok; }
 function dropDraft(id){ try{ localStorage.removeItem(DKEY + id); }catch(e){} }
-function own(){ return S.projects.filter(function(p){ return !p.sample; }); }
+function own(){ return S.projects.filter(function(p){ return !p.sample && !(p.draft.typed && !p.lastT); }); }   // a typed treadling never stepped on doesn't use up a free place (r2 S5)
 function find(id){ for(var i = 0; i < S.projects.length; i++) if(S.projects[i].id === id) return S.projects[i]; return null; }
 var toastT = null;
 function say(t){ var el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(function(){ el.classList.remove('show'); }, 3800); }
@@ -731,7 +750,7 @@ function addProject(d, name, extra){
   var p = cleanProject({id:'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name:name, draft:d, fp:fp, sample:extra && extra.sample, step:0});
   if(!p) return null;
   if(d.mode === 'treadle' && !d.treadles) return null;
-  if(!saveDraft(p) && SAVE_OK === false && lsGet('tm.probe', null) !== null){ dropDraft(p.id); setSaveOk(true); say('This browser is out of room for drafts. Delete a draft you\'ve finished, then open this one again.'); return null; }
+  if(!saveDraft(p) && STORAGE_WORKS){ dropDraft(p.id); DRAFT_BAD = false; showSave(); say('This browser is out of room for drafts. Delete a draft you\'ve finished, then open this one again.'); return null; }
   S.projects.unshift(p); save();
   if(!p.sample) try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}   // ask the browser not to clear it (r1 weaver M2)
   if(d.cut) say('This draft is longer than ' + TM.MAX_PICKS + ' picks. Only the first ' + TM.MAX_PICKS + ' were read.');
@@ -889,11 +908,11 @@ function renderWeave(){
   var multi = d.weftColors.some(function(c){ return c && c !== d.weftColors[0]; });
   if(multi){
     var prevC = p.step > 0 ? d.weftColors[TM.locate(p.plan, p.step - 1).pickIdx] : '';
-    ex.push((p.step > 0 && prevC !== wc ? '<span class="change">Change shuttle</span> ' : '') + '<span class="chip" style="background:' + (wc || 'transparent') + '"></span>' + (wc ? 'Weft colour for this pick' : 'Weft colour not set in the draft'));
+    ex.push((p.step > 0 && prevC !== wc ? '<span class="change">Change shuttle</span> ' : '') + '<span class="chip" style="background:' + (wc || 'transparent') + '"></span>' + (wc ? 'Weft colour for this pick' : (d.tabby && L.pickIdx % 2 ? 'Tabby shuttle' : 'Weft colour not set in the draft')));
   }
   if(!d.rising && d.mode === 'treadle') ex.push('Draft written for a sinking shed (counterbalance / countermarche tie-up)');
   if(d.tabby) ex.push(d.picks[L.pickIdx] && d.picks[L.pickIdx].length === 1 && (d.picks[L.pickIdx][0] === d.tabby[0] || d.picks[L.pickIdx][0] === d.tabby[1]) && L.pickIdx % 2 === 1 ? 'Tabby pick' : 'Pattern pick');
-  if(p.shuttle){ var fromL = (p.shuttle === 'L') === (p.step % 2 === 0); ex.push('Shuttle from the ' + (fromL ? 'left →' : 'right ←')); }
+  if(p.shuttle && !d.tabby){ var fromL = (p.shuttle === 'L') === (p.step % 2 === 0); ex.push('Shuttle from the ' + (fromL ? 'left →' : 'right ←')); }
   if(p.view === 'shaft' && d.mode === 'treadle') ex.push('Treadles ' + TM.label(d, d.picks[L.pickIdx]));
   $('wExtra').innerHTML = ex.join(' · ');
   function dot(i){ return multi && d.weftColors[i] ? '<span class="chip" style="background:' + d.weftColors[i] + ';width:14px;height:14px;vertical-align:-2px;margin:0 4px 0 0"></span>' : ''; }
@@ -909,13 +928,15 @@ function renderSeq(){
   for(var i = 0; i < n; i++){ var sh = shown(p, i); out.push('<button type="button" data-pick="' + (i + 1) + '"' + (i === cur ? ' class="cur" aria-current="true"' : '') + '><i>' + (i + 1) + '</i>' + (sh.list && sh.list.length ? sh.list.join('+') : '—') + '</button>'); }
   if(d.picks.length > n) out.push('<span>… ' + (d.picks.length - n) + ' more</span>');
   $('wSeq').innerHTML = out.join('');
-  var c = $('wSeq').querySelector('.cur'); if(c) c.scrollIntoView({block:'nearest'});
+  var c = $('wSeq').querySelector('.cur'), box = $('wSeq'); if(c){ var top = c.offsetTop - box.offsetTop; if(top < box.scrollTop || top > box.scrollTop + box.clientHeight - 40) box.scrollTop = Math.max(0, top - 60); }   // scroll the list, not the page (r2 S1)
 }
 $('wWhole').addEventListener('toggle', function(){ if(this.open) renderSeq(); });
 $('wSeq').addEventListener('click', function(e){
   var b = e.target.closest('[data-pick]'); if(!b || !CUR) return;
   var n = +b.getAttribute('data-pick'), was = CUR.step, s2 = TM.stepFor(CUR.plan, CUR.step, n);
   if(s2 === null){ say('Pick ' + n + ' isn\'t in your weaving plan.'); return; }
+  var Lw = TM.locate(CUR.plan, was), Ln = TM.locate(CUR.plan, s2);
+  if(!Lw.done && (Ln.block !== Lw.block || Ln.rep !== Lw.rep) && !confirm('Pick ' + n + ' is in ' + (Ln.block !== Lw.block ? 'block ' + (Ln.block + 1) + ' of the plan' : 'another repeat') + '. Go there? The count of picks woven will change to match.')) return;   // r2 S2
   CUR.step = s2; keepShuttle(CUR, was); save(); track('jump'); renderWeave(); b.blur();
 });
 /* the shuttle stays where it physically is when you jump: keep the side shown for the new pick (r1 weaver S4) */
@@ -950,26 +971,26 @@ function speak(p){
     speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(txt); u.lang = 'en-US'; u.rate = 1.05; speechSynthesis.speak(u);
   }catch(e){}
 }
-var lastTap = 0, SESS0 = {};
+var lastTap = {}, SESS0 = {};
 function step(delta, how){
   var p = CUR; if(!p) return;
-  if(how === 'tap'){ var now = Date.now(); if(now - lastTap < 250) return; lastTap = now; }   // a double tap is one pick (r1 weaver NIT)
+  if(how === 'tap'){ var now = Date.now(), k = delta > 0 ? 'n' : 'b'; if(now - (lastTap[k] || 0) < 250) return; lastTap[k] = now; }   // a double tap is one pick (r1 weaver NIT)
   var L = TM.locate(p.plan, p.step);
   if(delta > 0 && L.done) return;
   if(delta < 0 && p.step === 0) return;
   p.step = Math.max(0, p.step + delta);
   if(delta > 0 && !p.sample){
-    trackOnce('weave-own');
+    trackEver('weave-own');
     if(!(p.id in SESS0)) SESS0[p.id] = p.step - 1;
     SESS[p.id] = Math.max(SESS[p.id] || 0, p.step - SESS0[p.id]);
-    if(SESS[p.id] >= 12) trackOnce('picks-12');   // 12 picks further on than where this visit started, not 12 presses (r1 code #10)
-    if(p.lastT && Date.now() - p.lastT >= 6 * 3600e3) trackOnce('resumed');   // back at the loom after 6+ hours (r1 code #7: not midnight)
+    if(SESS[p.id] >= 12) trackEver('picks-12');   // 12 picks further on than where this visit started, not 12 presses (r1 code #10)
+    if(p.lastT && Date.now() - p.lastT >= 6 * 3600e3) trackEver('resumed');   // back at the loom after 6+ hours (r1 code #7: not midnight)
     p.lastDay = today(); p.lastT = Date.now();
     var L2 = TM.locate(p.plan, p.step);
-    if(!L2.done && L2.within === 0 && p.step > 0) trackOnce('repeat-done');
-    if(L2.done) trackOnce('plan-done');
+    if(!L2.done && L2.within === 0 && p.step > 0) trackEver('repeat-done');
+    if(L2.done) trackEver('plan-done');
   }
-  if(how === 'key') trackOnce('key-advance');
+  if(how === 'key') trackEver('key-advance');
   p.touched = Date.now(); save(); renderWeave(); speak(p);
 }
 $('wNext').addEventListener('click', function(){ step(1, 'tap'); });
@@ -1009,9 +1030,10 @@ function openSet(){
   $('setSideH').textContent = (p.view === 'shaft' ? 'Shaft' : 'Treadle') + ' 1 is on my';
   $('setTabby').classList.toggle('hide', d.mode !== 'treadle');
   $('tabbyAdd').classList.toggle('hide', !!d.tabby); $('tabbyTxt').classList.toggle('hide', !!d.tabby); $('tabOff').classList.toggle('hide', !d.tabby); $('tabMsg').textContent = '';
-  $('tabA').value = d.treadles + 1; $('tabB').value = d.treadles + 2;
+  var tt = TM.tabbyTreadles(d) || [d.treadles + 1, d.treadles + 2]; $('tabA').value = tt[0]; $('tabB').value = tt[1];
   document.querySelectorAll('input[name=side]').forEach(function(r){ r.checked = r.value === p.side; });
   $('setVoice').checked = !!S.voice; $('setAwake').checked = !!S.awake;
+  $('setShuttle').disabled = !!d.tabby; $('setShuttle').title = d.tabby ? 'Not shown with tabby: two shuttles' : '';
   $('setShuttle').value = p.shuttle ? (((p.shuttle === 'L') === (p.step % 2 === 0)) ? 'L' : 'R') : '';
   $('setPpi').value = p.ppi || ''; $('setJump').value = ''; $('setJump').max = d.picks.length; $('setJumpMsg').textContent = '';
   $('setName').value = p.name; renderBlocks(p.plan); $('blkMsg').textContent = '';
@@ -1022,10 +1044,10 @@ function closeSet(){ var p = CUR; if(p){ var nm = $('setName').value.trim(); if(
 $('wSet').addEventListener('click', openSet);
 $('setClose').addEventListener('click', closeSet);
 $('setDlg').addEventListener('cancel', function(e){ e.preventDefault(); closeSet(); });
-document.querySelectorAll('input[name=view]').forEach(function(r){ r.addEventListener('change', function(){ if(!CUR) return; CUR.view = this.value; if(this.value === 'shaft') trackOnce('view-shafts'); save(); $('setSideH').textContent = (CUR.view === 'shaft' ? 'Shaft' : 'Treadle') + ' 1 is on my'; renderWeave(); }); });
+document.querySelectorAll('input[name=view]').forEach(function(r){ r.addEventListener('change', function(){ if(!CUR) return; CUR.view = this.value; if(this.value === 'shaft') trackEver('view-shafts'); save(); $('setSideH').textContent = (CUR.view === 'shaft' ? 'Shaft' : 'Treadle') + ' 1 is on my'; renderWeave(); }); });
 document.querySelectorAll('input[name=side]').forEach(function(r){ r.addEventListener('change', function(){ if(!CUR) return; CUR.side = this.value; save(); renderWeave(); }); });
-$('setVoice').addEventListener('change', function(){ S.voice = this.checked; save(); if(S.voice){ trackOnce('voice-on'); if(CUR) speak(CUR); } });
-$('setAwake').addEventListener('change', function(){ S.awake = this.checked; save(); if(S.awake) trackOnce('awake-on'); wake(S.awake); });
+$('setVoice').addEventListener('change', function(){ S.voice = this.checked; save(); if(S.voice){ trackEver('voice-on'); if(CUR) speak(CUR); } });
+$('setAwake').addEventListener('change', function(){ S.awake = this.checked; save(); if(S.awake) trackEver('awake-on'); wake(S.awake); });
 $('setShuttle').addEventListener('change', function(){ if(!CUR) return; var v = this.value; CUR.shuttle = v ? ((v === 'L') === (CUR.step % 2 === 0) ? 'L' : 'R') : ''; save(); renderWeave(); });   // they pick this pick's side; stored as the side of the plan's first pick (step 0)
 $('setJumpGo').addEventListener('click', function(){
   var p = CUR, n = Math.floor(+$('setJump').value); if(!p) return;
@@ -1070,23 +1092,45 @@ $('blkSave').addEventListener('click', function(){
   $('blkMsg').textContent = 'Plan set: ' + (TM.planLength(pl) === Infinity ? 'repeats until you stop' : TM.planLength(pl) + ' picks in all') + '. ' + (L.done ? 'This plan is already woven.' : 'You\'re on pick ' + L.pick + ', repeat ' + L.rep + (L.reps ? ' of ' + L.reps : '') + '.'); renderWeave();
 });
 /* tabby */
+function stepAt(plan, bi, rep, pick){ var base = 0; for(var i = 0; i < bi; i++) base += (plan[i].to - plan[i].from + 1) * plan[i].times; return base + (rep - 1) * (plan[bi].to - plan[bi].from + 1) + (pick - plan[bi].from); }
+function swapDraft(p, nd, plan, st, msg){   // all or nothing: if the new draft can't be saved, nothing changes (r2 M2)
+  var keep = {draft:p.draft, plan:p.plan, step:p.step, shuttle:p.shuttle};
+  p.draft = nd; p.plan = plan; p.step = Math.max(0, st);
+  if(!saveDraft(p) && STORAGE_WORKS){ p.draft = keep.draft; p.plan = keep.plan; p.step = keep.step; saveDraft(p); $('tabMsg').innerHTML = '<span class="err">This browser is out of room, so nothing changed. Delete a draft you\'ve finished first.</span>'; return false; }
+  save(); closeSet(); say(msg); return true;
+}
 $('tabGo').addEventListener('click', function(){
-  var p = CUR; if(!p) return; var a = Math.floor(+$('tabA').value), b = Math.floor(+$('tabB').value);
-  var nd = TM.addTabby(p.draft, a, b);
-  if(!nd){ $('tabMsg').innerHTML = '<span class="err">Two different treadle numbers, 1 to 64.</span>'; return; }
-  var L = TM.locate(p.plan, p.step), old = p.step;
-  p.draft = nd; p.plan = TM.cleanPlan(null, nd.picks.length);
-  p.step = L.done ? 0 : (L.rep - 1) * nd.picks.length + 2 * L.pickIdx; keepShuttle(p, old);
-  saveDraft(p); save(); track('tabby-on'); closeSet(); say('Tabby added: ' + nd.picks.length + ' picks now. The weaving plan is back to the whole draft.');
+  var p = CUR; if(!p) return; var a = Math.floor(+$('tabA').value), b = Math.floor(+$('tabB').value), d = p.draft;
+  if(!(a >= 1 && b >= 1 && a <= 64 && b <= 64) || a === b){ $('tabMsg').innerHTML = '<span class="err">Two different treadle numbers, 1 to 64.</span>'; return; }
+  var nd = TM.addTabby(d, a, b);
+  if(!nd){ $('tabMsg').innerHTML = '<span class="err">This draft is too long to add tabby to.</span>'; return; }
+  var L = TM.locate(p.plan, p.step), n = d.picks.length, plan, st, msg = 'Tabby added: ' + nd.picks.length + ' picks now.';
+  if(nd.tabbyUnit === 1){   // each block keeps its place: pattern pick k becomes pick 2k-1
+    plan = p.plan.map(function(x){ return {from:2 * x.from - 1, to:2 * x.to, times:x.times}; });
+    st = L.done ? TM.planLength(plan) : stepAt(plan, L.block, L.rep, 2 * L.pick - 1);
+  } else {   // odd number of picks: one tabby unit is two repeats of the pattern; the plan goes back to the whole draft
+    plan = TM.cleanPlan(null, nd.picks.length);
+    var idx = p.plan.length === 1 ? ((L.rep - 1) % 2) * n + L.pickIdx : L.pickIdx;
+    st = L.done ? 0 : (p.plan.length === 1 ? Math.floor((L.rep - 1) / 2) * nd.picks.length : 0) + 2 * idx;
+    msg += ' The draft has an odd number of picks, so one tabby round covers two repeats.' + (p.plan.length > 1 || p.plan[0].times ? ' Your weaving plan is back to the whole draft.' : '');
+  }
+  if(swapDraft(p, nd, plan, st, msg)) track('tabby-on');
 });
 $('tabOff').addEventListener('click', function(){
   var p = CUR; if(!p || !p.draft.tabby) return;
-  var d = JSON.parse(JSON.stringify(p.draft)), L = TM.locate(p.plan, p.step), old = p.step;
-  d.picks = d.picks.filter(function(x, i){ return i % 2 === 0; }); if(d.weftColors.length) d.weftColors = d.weftColors.filter(function(x, i){ return i % 2 === 0; }); d.tabby = null;
+  var d = JSON.parse(JSON.stringify(p.draft)), L = TM.locate(p.plan, p.step), unit = d.tabbyUnit || 1, plan, st;
+  d.picks = d.picks.filter(function(x, i){ return i % 2 === 0; }); if(d.weftColors.length) d.weftColors = d.weftColors.filter(function(x, i){ return i % 2 === 0; });
+  var n = d.picks.length / unit;
+  d.picks = d.picks.slice(0, n); if(d.weftColors.length) d.weftColors = d.weftColors.slice(0, n); d.tabby = null; d.tabbyUnit = 1;
   var c = TM.cleanDraft(d); if(!c) return;
-  p.draft = c; p.plan = TM.cleanPlan(null, c.picks.length);
-  p.step = L.done ? 0 : (L.rep - 1) * c.picks.length + Math.floor(L.pickIdx / 2); keepShuttle(p, old);
-  saveDraft(p); save(); closeSet(); say('Tabby taken out.');
+  if(unit === 1){
+    plan = TM.cleanPlan(p.plan.map(function(x){ return {from:(x.from + 1) / 2 | 0 || 1, to:Math.ceil(x.to / 2), times:x.times}; }), n);
+    st = L.done ? TM.planLength(plan) : stepAt(plan, Math.min(L.block, plan.length - 1), L.rep, Math.floor(L.pickIdx / 2) + 1);
+  } else {
+    plan = TM.cleanPlan(null, n); var k = Math.floor(L.pickIdx / 2);
+    st = L.done ? 0 : ((L.rep - 1) * 2 + Math.floor(k / n)) * n + (k % n);
+  }
+  swapDraft(p, c, plan, st, 'Tabby taken out.');
 });
 
 /* ---------- Pro ---------- */
@@ -1134,7 +1178,12 @@ function unlock(){
       else throw new Error('bad reply');
     }).catch(function(){ unlocking = false; msg.innerHTML = '<span class="err">Couldn\'t reach the checker right now. Check your connection, or wait a few minutes and try again.</span>'; });
 }
-$('btnBuy').addEventListener('click', function(){ trackNow('buy-click'); });
+$('btnBuy').addEventListener('click', function(e){
+  if(GC_CODE && !SELFTEST && !(window.goatcounter && window.goatcounter.count) && !e.ctrlKey && !e.metaKey && !e.shiftKey){   // counter not loaded yet: queue it and leave a moment later
+    var go = this.href; e.preventDefault(); track('buy-click'); setTimeout(function(){ location.href = go; }, 1500); return;
+  }
+  trackNow('buy-click');
+});
 $('btnUnlock').addEventListener('click', unlock);
 $('proKey').addEventListener('keydown', function(e){ if(e.key === 'Enter') unlock(); });
 window.addEventListener('storage', function(e){
@@ -1158,8 +1207,10 @@ $('fileIn').addEventListener('change', function(){
     var mine = st.projects.filter(function(p){ return !p.sample; }).length;
     if(!isPro() && mine > FREE_DRAFTS){ proGate('A backup with more than ' + FREE_DRAFTS + ' drafts'); return; }
     if(S.projects.length && !confirm('Replace the ' + S.projects.length + ' drafts here with the ' + st.projects.length + ' in the backup?')) return;
-    S.projects.forEach(function(p){ dropDraft(p.id); });
-    S = st; S.projects.forEach(saveDraft); save(); track('restore'); renderList(); say('Backup loaded.');
+    var okAll = st.projects.every(function(p){ return lsSet(DKEY + p.id, p.draft) || !STORAGE_WORKS; });   // new drafts first; the old ones go only once the new list is saved (r2 M2)
+    if(!okAll){ var keepIds = S.projects.map(function(p){ return p.id; }); st.projects.forEach(function(p){ if(keepIds.indexOf(p.id) < 0) dropDraft(p.id); }); S.projects.forEach(function(p){ lsSet(DKEY + p.id, p.draft); }); say('This browser is out of room for that backup. Nothing was changed.'); return; }
+    var old = S.projects.map(function(p){ return p.id; }), newIds = st.projects.map(function(p){ return p.id; });
+    S = st; DRAFT_BAD = false; save(); old.forEach(function(id){ if(newIds.indexOf(id) < 0) dropDraft(id); }); track('restore'); renderList(); say('Backup loaded.');
   };
   rd.readAsText(f); this.value = '';
 });
@@ -1170,7 +1221,7 @@ function copyText(text, okMsg){
 $('btnShare').addEventListener('click', function(){ copyText(shareLink(), 'Link copied. Paste it into a message or email.'); track('share-copy'); });
 
 /* ---------- start ---------- */
-if(!lsSet('tm.probe', 1)){ SAVE_OK = false; $('noSave').classList.remove('hide'); }
+if(!STORAGE_WORKS){ SAVE_OK = false; showSave(); }
 renderList(); renderPro();
 /* pro-view only once someone is really here (r1 code #2: a renderer on a big screen saw the Pro box without anyone scrolling) */
 try{ var seenPro = false, proIn = false;
