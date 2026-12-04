@@ -1,0 +1,1223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Treadle Mark · keep your place in the treadling</title>
+<meta name="description" content="Open a .wif weaving draft and step through the treadling one pick at a time: tap, press a key or use a Bluetooth pedal. Every draft remembers the pick you stopped on. Works in any browser, no sign-up.">
+<link rel="canonical" href="https://samsbench.com/treadle-mark/">
+<meta property="og:title" content="Treadle Mark: never lose your place in the treadling">
+<meta property="og:description" content="Open a .wif draft, see which treadles to press in big type, step with a tap or a pedal. Each draft remembers where you stopped. Free, no sign-up.">
+<meta property="og:image" content="https://samsbench.com/treadle-mark/og.png">
+<meta property="og:url" content="https://samsbench.com/treadle-mark/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f2ece0">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f2ece0; --card:#fffcf5; --ink:#1c1915; --line:#d6cab4; --wood:#c9b28d; --wood2:#a88c62;
+  --indigo:#233f78; --indigo2:#dfe6f3; --madder:#a8341f; --madderbg:#f8e3dc; --green:#1d6a45; --hi:#ffe9a3;
+  --r:12px;
+  --disp:'Fraunces', Georgia, 'Times New Roman', serif;
+  --body:system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --paper:#17150f; --card:#221f18; --ink:#f3ece0; --line:#4a4234; --wood:#5e503b; --wood2:#8a7556; --indigo:#8fb0f0; --indigo2:#22314f; --madder:#f08a74; --madderbg:#3a1f18; --green:#7fd1a5; --hi:#5a4a12; }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--body)}
+a{color:var(--indigo)}
+button,input,select,textarea{font:inherit;color:inherit}
+.hide{display:none!important}
+.wrap{max-width:1060px;margin:0 auto;padding:0 16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 4px}
+.brand{display:flex;align-items:center;gap:10px;font:800 21px/1 var(--disp);color:var(--ink);text-decoration:none}
+h1{font:800 clamp(32px,6vw,60px)/1.02 var(--disp);letter-spacing:-.02em;margin:26px 0 14px;max-width:15ch}
+h2{font:800 26px/1.15 var(--disp);margin:0 0 10px}
+h3{font:700 18px/1.25 var(--body);margin:0}
+.lede{font-size:19px;max-width:58ch;margin:0 0 20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:9px 18px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--paper);font-weight:700;cursor:pointer;text-decoration:none;line-height:1.2}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.small{min-height:38px;padding:6px 12px;font-size:15px}
+.btn:disabled{cursor:default;opacity:1;background:var(--line);border-color:var(--line);color:var(--ink)}
+:focus-visible{outline:3px solid var(--indigo);outline-offset:2px}
+section{margin:0 0 30px}
+.panel{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:18px}
+.err{color:var(--madder);font-weight:600}
+.note{background:#ffe9a3;color:#1c1915;border-radius:8px;padding:8px 12px;font-weight:600}
+
+/* hero: the three ways in */
+.ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 12px}
+.way{display:flex;flex-direction:column;gap:6px;align-items:flex-start;text-align:left;background:var(--card);border:2px solid var(--ink);border-radius:var(--r);padding:16px;cursor:pointer;min-height:120px}
+.way b{font:800 21px/1.15 var(--disp)}
+.way span{font-size:15px}
+.way.main{background:var(--indigo);border-color:var(--indigo);color:#fff}
+@media (prefers-color-scheme: dark){ .way.main{color:#0f1420} }
+.drop{outline:3px dashed var(--indigo);outline-offset:6px;border-radius:var(--r)}
+.works{font-size:15px;margin:6px 0 0}
+
+/* draft list */
+.drafts{display:grid;gap:10px}
+.dcard{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.dcard canvas{width:56px;height:56px;border-radius:6px;border:1px solid var(--line);image-rendering:pixelated}
+.dcard h3{overflow-wrap:anywhere}
+.dcard .where{font-size:15px}
+
+/* typing a treadling */
+textarea{width:100%;min-height:110px;border:1.5px solid var(--wood2);border-radius:8px;padding:10px;background:var(--card);font:17px/1.5 ui-monospace,Menlo,Consolas,monospace}
+input[type=text],input[type=email],input[type=number]{border:1.5px solid var(--wood2);border-radius:8px;padding:9px 10px;background:var(--card);min-height:44px}
+.preview{font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;margin:8px 0 0}
+fieldset{border:0;padding:0;margin:10px 0}
+label.opt{display:inline-flex;gap:6px;align-items:center;margin-right:16px;min-height:36px}
+
+/* Pro */
+#proSec{background:var(--ink);color:var(--paper);border-radius:var(--r);padding:22px}
+#proSec h2{color:var(--paper)}
+#proSec a{color:var(--hi)}
+#proSec ul{margin:8px 0 14px;padding-left:20px}
+#proSec .btn{background:var(--hi);color:#1c1915;border-color:var(--hi)}
+#proSec .btn.ghost{background:transparent;color:var(--paper);border-color:var(--paper)}
+#proSec input{background:var(--paper);color:var(--ink)}
+#proSec .err{color:#ffb4a3}
+footer{border-top:1.5px solid var(--line);padding:18px 0 40px;font-size:15px}
+
+/* ---------- the loom screen ---------- */
+#weave{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+.wbar{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1.5px solid var(--line)}
+.wbar .name{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wbody{flex:1;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;padding:16px;max-width:1200px;width:100%;margin:0 auto;align-content:start}
+.where{font-size:16px}
+.picknum{font:800 clamp(30px,5vw,54px)/1 var(--disp);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.picknum small{font:700 18px/1 var(--body);letter-spacing:0;margin-left:8px}
+.board{display:flex;gap:8px;align-items:flex-end;margin:16px 0 8px;height:170px}
+.tr{flex:1 1 0;min-width:0;max-width:74px;height:120px;border-radius:9px 9px 4px 4px;background:var(--card);border:2px solid var(--wood2);display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font:800 20px/1 var(--body);transition:height .12s, transform .12s}
+.tr.on{height:166px;background:var(--indigo);border-color:var(--indigo);color:#fff;box-shadow:0 6px 0 var(--wood2)}
+@media (prefers-color-scheme: dark){ .tr.on{color:#0f1420} }
+.board.many .tr{font-size:13px;border-width:1.5px;border-radius:5px 5px 3px 3px}
+.board.lots{gap:3px}
+.board.lots .tr{font-size:10px;padding-bottom:3px}
+.say{font:800 clamp(40px,7.5vw,84px)/1.02 var(--disp);letter-spacing:-.02em;margin:4px 0 6px;min-height:1em}
+.change{display:inline-block;background:var(--madderbg);color:var(--madder);border:2px solid var(--madder);border-radius:8px;padding:2px 10px;font-weight:800}
+.whole{margin:14px 0 0}
+.whole summary{cursor:pointer;font-weight:700;min-height:36px}
+.seq{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 0;max-height:260px;overflow:auto;padding:2px}
+.seq button{border:1.5px solid var(--line);background:var(--card);border-radius:6px;padding:2px 6px;font-size:14px;cursor:pointer;min-width:44px}
+.seq button i{font-style:normal;font-size:11px;display:block}
+.seq button.cur{background:var(--indigo);border-color:var(--indigo);color:#fff}
+.extra{font-size:17px;margin:0 0 6px}
+.chip{display:inline-block;width:22px;height:22px;border-radius:50%;border:2px solid var(--ink);vertical-align:-5px;margin-right:6px}
+.nexts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.nexts li{border:1.5px solid var(--line);background:var(--card);border-radius:8px;padding:6px 10px;font-size:15px}
+.nexts li b{font-size:18px}
+.cloth{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:12px}
+.cloth canvas{display:block;width:100%;image-rendering:pixelated;border-radius:4px}
+.cloth p{margin:8px 0 0;font-size:15px}
+.wctl{position:sticky;bottom:0;display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,3fr);gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--paper);border-top:1.5px solid var(--line)}
+.wctl .btn{min-height:68px;font-size:20px;border-radius:14px}
+#wNext{background:var(--indigo);border-color:var(--indigo);color:#fff}
+@media (prefers-color-scheme: dark){ #wNext{color:#0f1420} }
+.done{background:var(--card);border:2px solid var(--green);border-radius:var(--r);padding:18px;margin-top:10px}
+.keys{font-size:15px;margin:10px 0 0}
+kbd{border:1.5px solid var(--wood2);border-bottom-width:3px;border-radius:5px;padding:0 5px;font:600 14px/1.5 var(--body);background:var(--card)}
+
+dialog{border:2px solid var(--ink);border-radius:var(--r);background:var(--card);color:var(--ink);padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+dialog::backdrop{background:rgba(20,16,10,.55)}
+.dlg{padding:18px}
+.set{border-top:1.5px solid var(--line);padding:12px 0}
+.set:first-of-type{border-top:0}
+.set h3{margin-bottom:6px}
+.blocks{display:grid;gap:8px;margin:8px 0}
+.blk{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.blk input{width:76px}
+#toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;font-weight:600;max-width:calc(100vw - 32px);z-index:50;display:none}
+#toast.show{display:block}
+
+@media (max-width:760px){
+  .ways{grid-template-columns:1fr}
+  .way{min-height:0}
+  .wbody{grid-template-columns:minmax(0,1fr);gap:10px;padding:12px 16px}
+  .board{height:140px;margin:10px 0 6px}
+  .tr{height:96px}
+  .tr.on{height:136px}
+  .wctl .btn{min-height:60px;font-size:18px}
+  .board.many .tr{font-size:10px;letter-spacing:-.04em}
+  .board.lots .tr{font-size:0}
+  .board.lots .tr.on{font-size:12px}
+}
+@media (prefers-reduced-motion: reduce){ .tr{transition:none} }
+</style>
+</head>
+<body>
+<div id="home">
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="./"><svg width="30" height="30" viewBox="0 0 6 6" aria-hidden="true" shape-rendering="crispEdges"><rect width="6" height="6" fill="#c9b28d"/><path fill="#233f78" d="M0 0h1v1H0zM1 1h1v1H1zM2 2h1v1H2zM3 3h1v1H3zM4 4h1v1H4zM5 5h1v1H5zM1 0h1v1H1zM2 1h1v1H2zM3 2h1v1H3zM4 3h1v1H4zM5 4h1v1H5zM0 5h1v1H0zM3 0h1v1H3zM4 1h1v1H4zM5 2h1v1H5zM0 3h1v1H0zM1 4h1v1H1zM2 5h1v1H2zM4 0h1v1H4zM5 1h1v1H5zM0 2h1v1H0zM1 3h1v1H1zM2 4h1v1H2zM3 5h1v1H3z"/></svg>Treadle Mark</a>
+  <a href="#proSec" id="topPro" style="font-weight:700">Pro</a>
+</header>
+
+<section id="hero">
+  <h1>Never lose your place in the treadling.</h1>
+  <p class="lede">Open your draft and step through it one pick at a time. The treadles to press come up in big type. Move on with a tap, a key, or a Bluetooth pedal. Every draft remembers the pick you stopped on, so the phone call, the dinner bell, the week away don't cost you the pattern.</p>
+  <div class="ways" id="ways">
+    <label class="way main" for="wifIn" id="wayWif" tabindex="0"><b>Open a .wif file</b><span>The draft file from your weaving program, Handweaving.net or a magazine. Or drop it here.</span></label>
+    <button type="button" class="way" id="wayType"><b>Type a treadling</b><span>From a book or a printed draft: 1 2 3 4 3 2, or (1 2 3 4)x3.</span></button>
+    <button type="button" class="way" id="waySample"><b>Try a sample</b><span>A 4-shaft point twill, to see how it works.</span></button>
+  </div>
+  <input type="file" id="wifIn" accept=".wif,.WIF,.txt,text/plain" class="hide">
+  <div id="openMsg" role="status"></div>
+  <p class="works">Works in any browser: Windows, Mac, Chromebook, Android, iPad. Nothing to install, no account. Your drafts stay on this device.</p>
+</section>
+
+<section id="typeSec" class="hide">
+  <div class="panel">
+    <h2>Type a treadling</h2>
+    <p style="margin:0 0 10px">One number per pick, in weaving order. Two treadles at once: <b>1+3</b>. A run that repeats: <b>(1 2 3 4)x3</b>.</p>
+    <fieldset><legend class="hide">The numbers are</legend>
+      <label class="opt"><input type="radio" name="kind" value="treadle" checked> Treadles (floor loom)</label>
+      <label class="opt"><input type="radio" name="kind" value="lift"> Shafts to lift (table loom, dobby)</label>
+    </fieldset>
+    <div class="row" style="margin:0 0 8px"><label class="opt"><span id="tCountLbl">Treadles on your loom</span> <input type="number" id="tCount" min="1" max="64" style="width:80px" placeholder="any"></label>
+      <label class="opt"><input type="checkbox" id="tRev"> My book lists it bottom to top</label></div>
+    <label for="tText"><b>Treadling</b></label>
+    <textarea id="tText" spellcheck="false" placeholder="1 2 3 4 3 2"></textarea>
+    <div class="preview" id="tPrev" aria-live="polite"></div>
+    <div class="row" style="margin-top:12px">
+      <input type="text" id="tName" placeholder="Name, like Rosepath runner" maxlength="80" style="flex:1 1 220px" aria-label="Name for this draft">
+      <button type="button" class="btn" id="tGo">Start weaving</button>
+      <button type="button" class="btn ghost" id="tCancel">Cancel</button>
+    </div>
+  </div>
+</section>
+
+<section id="draftSec" class="hide">
+  <h2>Your drafts</h2>
+  <div class="drafts" id="draftList"></div>
+</section>
+
+<section id="proSec">
+  <h2>Treadle Mark Pro · <span class="pp">$15</span> once</h2>
+  <p style="margin:0">Free keeps the place in <b id="freeN">2</b> drafts at a time. Pro is for a loom that's always busy:</p>
+  <ul>
+    <li>Keep your place in as many drafts as you like: the towels on the big loom, the sampler on the table loom, next month's project.</li>
+    <li>Weaving plans with several blocks: border 1–12 once, the body 13–36 eight times, the border again. It counts each repeat for you and stops you at the end.</li>
+  </ul>
+  <div id="proState"></div>
+  <div id="proBuy">
+    <div class="row"><a class="btn" id="btnBuy" href="https://whop.com/checkout/ch_WLpylUGKt4hOOYT/" rel="noopener">Get Pro for <span class="pp">$15</span></a><span>Pay once. No subscription. Refund within 30 days if it isn't for you.</span></div>
+    <p style="margin:8px 0 12px;font-size:15px">Secure checkout by Whop, a payment company. Card, Apple Pay or PayPal.</p>
+    <label for="proKey"><b>Got a code from a guild, newsletter or teacher? Type it here. Already bought? Enter the email you paid with.</b></label>
+    <div class="row" style="margin-top:6px"><input type="email" id="proKey" placeholder="you@example.com or code" style="flex:1 1 220px"><button type="button" class="btn ghost" id="btnUnlock">Unlock Pro</button></div>
+    <div id="proMsg" style="margin-top:6px" role="status"></div>
+  </div>
+</section>
+
+<section>
+  <p style="margin:0 0 8px"><b>Know a weaver who keeps their place with a pin and a sticky note?</b> Send them the page. It works the same for them, and their drafts stay on their own device.</p>
+  <button type="button" class="btn small ghost" id="btnShare">Copy a link to send them</button>
+</section>
+
+<footer>
+  <div class="row" style="justify-content:space-between">
+    <div class="row"><button type="button" class="btn small ghost" id="btnBackup">Save a backup file</button><label class="btn small ghost" for="fileIn" style="cursor:pointer">Load a backup</label><input type="file" id="fileIn" accept=".json,application/json" class="hide"></div>
+    <span>Drafts and places are kept in this browser. Nothing is uploaded.</span>
+  </div>
+  <p style="margin:14px 0 0">Treadle Mark is a small tool from <a href="https://samsbench.com/">samsbench.com</a>. It reads WIF files from any weaving program (WeaveIt, Fiberworks, iWeaveIt, WeavePoint, Pixeloom, Handweaving.net and others). Check the first repeat against your printed draft.</p>
+  <p class="sb-contact" style="margin:10px 0 0;font-size:14px">Questions or refunds: <a href="mailto:sam@samsbench.com">sam@samsbench.com</a> · <a href="https://samsbench.com/privacy/">Privacy</a> · <a href="https://samsbench.com/terms/">Terms</a> · <a href="https://samsbench.com/refund/">Refunds (30 days)</a></p>
+  <p id="noSave" class="err hide">This browser isn't saving. Private browsing does this, or the browser's storage is full. Save a backup file, and open the page in a normal window.</p>
+  <p id="iosNote" class="hide" style="margin:10px 0 0">On iPhone and iPad, Safari clears a site's saved data after 7 days without a visit. Add this page to your Home Screen (Share → Add to Home Screen), or save a backup file now and then.</p>
+</footer>
+</div>
+</div>
+
+<div id="weave" class="hide">
+  <div class="wbar">
+    <button type="button" class="btn small ghost" id="wHome">← Drafts</button>
+    <span class="name" id="wName"></span>
+    <button type="button" class="btn small ghost" id="wSet">Settings</button>
+  </div>
+  <p id="wNoSave" class="err hide" style="margin:8px 16px 0">This browser isn't saving your place. Private browsing does this, or the browser's storage is full: save a backup file from the drafts page.</p>
+  <div class="wbody">
+    <div>
+      <div class="picknum" aria-live="polite"><span id="wPickWord">Pick</span> <span id="wPick">1</span><small id="wOf"></small></div>
+      <div class="where" id="wWhere"></div>
+      <div class="board" id="wBoard" aria-hidden="true"></div>
+      <div class="say" id="wSay" aria-live="polite"></div>
+      <div class="extra" id="wExtra"></div>
+      <ul class="nexts" id="wNexts" aria-label="Coming up"></ul>
+      <details class="whole" id="wWhole"><summary>The whole treadling (tap a pick to go there)</summary><div class="seq" id="wSeq"></div></details>
+      <div class="done hide" id="wDone">
+        <h2 style="margin:0 0 6px">That's the whole plan.</h2>
+        <p style="margin:0 0 12px" id="wDoneTxt"></p>
+        <div class="row"><button type="button" class="btn" id="wAgain">Start the plan again</button><button type="button" class="btn ghost" id="wDoneHome">Back to drafts</button></div>
+      </div>
+    </div>
+    <div>
+      <div class="cloth" id="wCloth"><canvas id="wCanvas" width="10" height="10" aria-label="The cloth around this pick"></canvas><p id="wClothTxt">The cloth up to this pick. The marked row is the one you're about to weave.</p></div>
+      <p class="keys">Next pick: tap the big button, or press <kbd>Space</kbd>, <kbd>→</kbd> or <kbd>Page Down</kbd>. Back: <kbd>←</kbd> or <kbd>Page Up</kbd>. A Bluetooth page-turner pedal sends these keys, so it works too.</p>
+    </div>
+  </div>
+  <div class="wctl">
+    <button type="button" class="btn ghost" id="wBack" aria-label="Back one pick">Back</button>
+    <button type="button" class="btn" id="wNext">Woven · next pick</button>
+  </div>
+</div>
+
+<dialog id="setDlg" aria-labelledby="setTitle">
+<div class="dlg">
+  <div class="row" style="justify-content:space-between"><h2 id="setTitle" style="margin:0">Settings for this draft</h2><button type="button" class="btn small ghost" id="setClose">Done</button></div>
+  <div class="set" id="setView">
+    <h3>Show me</h3>
+    <label class="opt"><input type="radio" name="view" value="treadle"> Treadles</label>
+    <label class="opt"><input type="radio" name="view" value="shaft"> Shafts to lift</label>
+    <p id="setViewNote" style="margin:4px 0 0;font-size:15px"></p>
+  </div>
+  <div class="set" id="setSide">
+    <h3 id="setSideH">Number 1 is on my</h3>
+    <label class="opt"><input type="radio" name="side" value="left"> Left</label>
+    <label class="opt"><input type="radio" name="side" value="right"> Right</label>
+  </div>
+  <div class="set">
+    <h3>At the loom</h3>
+    <label class="opt"><input type="checkbox" id="setVoice"> Read each pick out loud</label><br>
+    <label class="opt"><input type="checkbox" id="setAwake"> Keep the screen on while weaving</label><br>
+    <label class="opt">On this pick the shuttle goes from the
+      <select id="setShuttle"><option value="">(don't show)</option><option value="L">left</option><option value="R">right</option></select></label>
+  </div>
+  <div class="set">
+    <h3>Go to a pick</h3>
+    <div class="row"><input type="number" id="setJump" min="1" style="width:110px" aria-label="Pick number"><button type="button" class="btn small" id="setJumpGo">Go</button><span id="setJumpMsg"></span></div>
+    <label class="opt" style="margin-top:8px">Picks per inch <input type="number" id="setPpi" min="0" step="0.5" style="width:90px"> (shows how much you've woven)</label>
+  </div>
+  <div class="set" id="setTabby">
+    <h3>Tabby</h3>
+    <p style="margin:0 0 6px;font-size:15px" id="tabbyTxt">Overshot and other drafts often leave the tabby out. Add a tabby pick after every pattern pick, on these two treadles by turns:</p>
+    <div class="row" id="tabbyAdd"><label class="opt">A <input type="number" id="tabA" min="1" max="64" style="width:70px"></label><label class="opt">B <input type="number" id="tabB" min="1" max="64" style="width:70px"></label><button type="button" class="btn small" id="tabGo">Add tabby</button></div>
+    <button type="button" class="btn small ghost hide" id="tabOff">Take the tabby out again</button>
+    <div id="tabMsg" style="margin-top:6px"></div>
+  </div>
+  <div class="set">
+    <h3>Weaving plan</h3>
+    <p style="margin:0 0 6px;font-size:15px">Which picks to weave, how many times. Leave the last count empty to keep repeating.</p>
+    <div class="blocks" id="blocks"></div>
+    <div class="row"><button type="button" class="btn small ghost" id="blkAdd">Add a block</button><button type="button" class="btn small" id="blkSave">Use this plan</button></div>
+    <div id="blkMsg" style="margin-top:6px"></div>
+  </div>
+  <div class="set">
+    <h3>This draft</h3>
+    <div class="row"><input type="text" id="setName" maxlength="80" style="flex:1 1 200px" aria-label="Draft name"><button type="button" class="btn small ghost" id="setStart">Back to pick 1</button><button type="button" class="btn small ghost" id="setDel">Delete draft</button></div>
+  </div>
+</div>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script>
+/*CORE-START*/
+var TM = (function(){
+'use strict';
+var MAX_PICKS = 20000, MAX_ENDS = 4000, MAX_SHAFT = 64, MAX_TREADLE = 64;
+
+function nums(v, max){   // "1,3" / "1 3" / "1, 3" -> [1,3]; drops junk, zero, repeats and anything over max
+  var out = [];
+  String(v == null ? '' : v).split(/[\s,;]+/).forEach(function(t){
+    if(!/^\d+$/.test(t)) return;
+    var n = +t; if(n >= 1 && n <= max && out.indexOf(n) < 0) out.push(n);
+  });
+  return out.sort(function(a, b){ return a - b; });
+}
+function truthy(v){ return /^(true|yes|on|1)$/i.test(String(v || '').trim()); }
+
+/* WIF 1.1: INI text. Section and key names are case-insensitive. Returns {ok:true, draft} or {ok:false, why}. */
+function parseWif(text){
+  text = String(text || '').replace(/^﻿/, '');
+  if(text.length > 3e6) return {ok:false, why:'That file is too big to be a draft.'};
+  var sec = {}, cur = null, seenWif = false;
+  text.split(/\r\n|\r|\n/).forEach(function(line){
+    line = line.trim();
+    if(!line || line[0] === ';') return;
+    var m = /^\[([^\]]+)\]$/.exec(line);
+    if(m){ cur = m[1].trim().toUpperCase(); if(cur === 'WIF') seenWif = true; if(!sec[cur]) sec[cur] = {}; return; }
+    if(!cur) return;
+    var i = line.indexOf('='); if(i < 1) return;
+    sec[cur][line.slice(0, i).trim().toLowerCase()] = line.slice(i + 1).trim();
+  });
+  if(!seenWif && !sec.TREADLING && !sec.LIFTPLAN) return {ok:false, why:'That file isn\'t a WIF draft. Save the draft as .wif from your weaving program and open that.'};
+  function intKeys(s, max){ var o = {}, hi = 0; Object.keys(sec[s] || {}).forEach(function(k){ if(/^\d+$/.test(k)){ var n = +k; if(n >= 1 && n <= max){ o[n] = sec[s][k]; if(n > hi) hi = n; } } }); return {map:o, hi:hi}; }
+  var weaving = sec.WEAVING || {};
+  var rising = weaving['rising shed'] == null ? true : truthy(weaving['rising shed']);
+  var cut = ['TREADLING', 'LIFTPLAN'].some(function(n){ return Object.keys(sec[n] || {}).some(function(k){ return /^\d+$/.test(k) && +k > MAX_PICKS; }); });
+  var tr = intKeys('TREADLING', MAX_PICKS), lp = intKeys('LIFTPLAN', MAX_PICKS), tu = intKeys('TIEUP', MAX_TREADLE), th = intKeys('THREADING', MAX_ENDS);
+  var hasTr = Object.keys(tr.map).some(function(k){ return nums(tr.map[k], MAX_TREADLE).length; });
+  var hasLp = Object.keys(lp.map).some(function(k){ return nums(lp.map[k], MAX_SHAFT).length; });
+  if(!hasTr && !hasLp) return {ok:false, why:'This draft has no treadling or lift plan in it, so there is nothing to step through. Add the treadling in your weaving program, save as .wif again, and open that.'};
+  var d = {mode: hasTr ? 'treadle' : 'lift', rising: rising, picks: [], tieup: [], threading: [], weftColors: [], warpColors: [], palette: []};
+  var n, i;
+  if(hasTr){ for(i = 1; i <= tr.hi; i++) d.picks.push(nums(tr.map[i], MAX_TREADLE)); }
+  else { for(i = 1; i <= lp.hi; i++) d.picks.push(nums(lp.map[i], MAX_SHAFT)); }
+  for(i = 1; i <= tu.hi; i++) d.tieup.push(nums(tu.map[i], MAX_SHAFT));
+  for(i = 1; i <= th.hi; i++) d.threading.push(nums(th.map[i], MAX_SHAFT));
+  var maxPick = 0, maxShaft = 0;
+  d.picks.forEach(function(p){ p.forEach(function(x){ if(x > maxPick) maxPick = x; }); });
+  d.tieup.forEach(function(p){ p.forEach(function(x){ if(x > maxShaft) maxShaft = x; }); });
+  d.threading.forEach(function(p){ p.forEach(function(x){ if(x > maxShaft) maxShaft = x; }); });
+  if(d.mode === 'lift' && maxPick > maxShaft) maxShaft = maxPick;
+  var declShafts = Math.min(MAX_SHAFT, parseInt(weaving.shafts, 10) || 0), declTreadles = Math.min(MAX_TREADLE, parseInt(weaving.treadles, 10) || 0);
+  d.shafts = Math.max(maxShaft, declShafts) || 4;
+  d.treadles = d.mode === 'treadle' ? Math.max(maxPick, declTreadles, d.tieup.length) : 0;
+  /* colours: [COLOR PALETTE] Range=0,255 (or 0,65535 / 0,999); [COLOR TABLE] i=r,g,b; [WEFT COLORS] pick=i; [WEFT] Color=i or r,g,b */
+  var range = 255, pr = ((sec['COLOR PALETTE'] || {}).range || '').split(',');
+  if(pr.length === 2 && +pr[1] > +pr[0]) range = +pr[1] - +pr[0];
+  var lo = pr.length === 2 ? +pr[0] || 0 : 0;
+  function hex(rgb){
+    var a = String(rgb).split(',').map(function(x){ return Math.round(((+x - lo) / range) * 255); });
+    if(a.length !== 3 || a.some(function(x){ return !(x >= 0 && x <= 255); })) return '';
+    return '#' + a.map(function(x){ return ('0' + x.toString(16)).slice(-2); }).join('');
+  }
+  var ct = sec['COLOR TABLE'] || {}, pal = {};
+  Object.keys(ct).forEach(function(k){ if(/^\d+$/.test(k)){ var h = hex(ct[k]); if(h) pal[+k] = h; } });
+  function col(v){ v = String(v == null ? '' : v).trim(); if(!v) return ''; if(/^\d+$/.test(v)) return pal[+v] || ''; return hex(v); }
+  var weftDef = col((sec.WEFT || {}).color), warpDef = col((sec.WARP || {}).color);
+  var wc = intKeys('WEFT COLORS', MAX_PICKS).map, kc = intKeys('WARP COLORS', MAX_ENDS).map;
+  for(i = 0; i < d.picks.length; i++) d.weftColors.push(col(wc[i + 1]) || weftDef);
+  for(i = 0; i < d.threading.length; i++) d.warpColors.push(col(kc[i + 1]) || warpDef);
+  if(!d.weftColors.some(Boolean)) d.weftColors = [];
+  if(!d.warpColors.some(Boolean)) d.warpColors = [];
+  var t = sec.TEXT || {};
+  d.title = String(t.title || t.name || '').replace(/[\x00-\x1f\x7f]+/g, ' ').trim().slice(0, 80);
+  var trimmed = 0;   // empty picks at the end (a WEFT Threads count past the treadling, or a padded file): not something to step through
+  while(d.picks.length > 1 && !d.picks[d.picks.length - 1].length){ d.picks.pop(); trimmed++; }
+  if(d.weftColors.length > d.picks.length) d.weftColors.length = d.picks.length;
+  d.empty = d.picks.filter(function(p){ return !p.length; }).length;
+  d.trimmed = trimmed; d.cut = cut;
+  n = d.picks.length;
+  return {ok:true, draft:d, picks:n};
+}
+
+/* Typed treadling: "1 2 3 4 3 2", "1,2,3", "1+3 2+4" (two treadles at once), "(1 2 3 4)x3 5 6", one pick per line also fine.
+   kind = 'treadle' or 'lift' (shafts to lift, table loom). count = treadles / shafts on the loom (optional; numbers above it are refused).
+   Treadles: "1-2-3-4" is four picks (rosepath style). Shafts: "1-3, 2-4" and "1&3 2&4" are two picks (table-loom books join shafts with - or &).
+   reverse: the book lists the treadling bottom to top. */
+function parseTyped(text, kind, count, reverse){
+  var lift = kind === 'lift';
+  var s = String(text || '').toLowerCase().replace(/[×]/g, 'x'), guard = 0;
+  var lim = Math.min(lift ? MAX_SHAFT : MAX_TREADLE, Math.floor(+count) > 0 ? Math.floor(+count) : 99);
+  while(/\(([^()]*)\)\s*x\s*(\d+)/.test(s) && guard++ < 200){
+    var m = /\(([^()]*)\)\s*x\s*(\d+)/.exec(s);
+    if(m[1].length * Math.min(+m[2], 500) + s.length > 400000) return {ok:false, why:'That repeats out to more picks than this can hold.'};   // checked before building it (r1)
+    s = s.replace(/\(([^()]*)\)\s*x\s*(\d+)/, function(_, inner, k){
+      k = Math.min(+k, 500); var out = []; for(var i = 0; i < k; i++) out.push(inner); return ' ' + out.join(' ') + ' ';
+    });
+  }
+  if(/[()]/.test(s)) return {ok:false, why:'A bracket isn\'t closed, or a bracket has no "x" and a number after it (like (1 2 3 4)x3).'};
+  var bad = s.replace(/[\d\s,;+&\/\-.|]/g, '');
+  if(bad) return {ok:false, why:'Only numbers, spaces, commas and + go in here. "' + bad.slice(0, 12) + '" isn\'t one of those.' + (/^[ab]/.test(bad) ? ' For tabby, type the tabby treadle numbers, or open the draft and add tabby in Settings.' : '')};
+  var picks = [], over = 0, firstOver = 0;
+  var SEP = lift ? /[\s,;|]+/ : /[\s,;\-.|]+/, JOIN = lift ? /[+&\/\-.]/g : /[+&\/]/g;
+  s.split(SEP).forEach(function(tok){
+    if(!tok) return;
+    var p = nums(tok.replace(JOIN, ' '), 999);
+    if(!p.length) return;
+    if(p.some(function(x){ return x > lim; })){ if(!over) firstOver = p.filter(function(x){ return x > lim; })[0]; over++; return; }
+    picks.push(p);
+  });
+  if(over){
+    var w = lift ? 'shafts' : 'treadles', hint = '';
+    if(firstOver > 9 && firstOver < 100 && String(firstOver).split('').every(function(c){ return +c >= 1 && +c <= lim; })) hint = ' Did you mean ' + String(firstOver).split('').join(' + ') + ' together? Write it as ' + String(firstOver).split('').join('+') + '.';
+    return {ok:false, why:(lim < 99 ? 'Your loom has ' + lim + ' ' + w + ', and ' + firstOver + ' is more than that.' : 'Numbers go up to ' + Math.min(lim, lift ? MAX_SHAFT : MAX_TREADLE) + '.') + hint};
+  }
+  if(!picks.length) return {ok:false, why:'Type the ' + (lift ? 'shafts' : 'treadles') + ' in order, like 1 2 3 4 3 2.'};
+  if(picks.length > MAX_PICKS) return {ok:false, why:'That is more than ' + MAX_PICKS + ' picks.'};
+  if(reverse) picks.reverse();
+  var hi = 0; picks.forEach(function(p){ p.forEach(function(x){ if(x > hi) hi = x; }); });
+  var n = Math.floor(+count) > 0 ? Math.min(Math.floor(+count), lift ? MAX_SHAFT : MAX_TREADLE) : 0;
+  var d = {mode: lift ? 'lift' : 'treadle', rising:true, picks:picks, tieup:[], threading:[], weftColors:[], warpColors:[], palette:[], title:'', empty:0, trimmed:0, typed:true};
+  d.shafts = lift ? Math.max(hi, n, 4) : 0;
+  d.treadles = lift ? 0 : Math.max(hi, n);
+  return {ok:true, draft:d, picks:picks.length};
+}
+
+/* shafts up on a pick (rising shed); null when the draft has no tie-up to tell */
+function shaftsUp(d, pickIdx){
+  var p = d.picks[pickIdx] || [], set = [];
+  if(d.mode === 'lift') set = p.slice();
+  else {
+    if(!d.tieup.length) return null;
+    p.forEach(function(t){ (d.tieup[t - 1] || []).forEach(function(s){ if(set.indexOf(s) < 0) set.push(s); }); });
+  }
+  if(!d.rising){ var all = []; for(var s = 1; s <= d.shafts; s++) if(set.indexOf(s) < 0) all.push(s); set = all; }
+  return set.sort(function(a, b){ return a - b; });
+}
+function canDrawCloth(d){ return d.threading.length > 0 && (d.mode === 'lift' || d.tieup.length > 0); }
+/* one row of cloth: true = warp on top */
+function clothRow(d, pickIdx, ends){
+  var up = shaftsUp(d, pickIdx) || [], row = [];
+  for(var e = 0; e < ends; e++){ var th = d.threading[e] || []; row.push(th.some(function(s){ return up.indexOf(s) >= 0; })); }
+  return row;
+}
+
+/* ---------- repeat plan: [{from, to, times}] (1-based, inclusive); times 0 = keep repeating (last block only) ---------- */
+function cleanPlan(plan, picks){
+  if(!Array.isArray(plan) || !plan.length) return [{from:1, to:picks, times:0}];
+  var out = [];
+  plan.forEach(function(b, i){
+    if(!b) return;
+    var f = Math.max(1, Math.min(picks, Math.floor(+b.from) || 1)), t = Math.max(1, Math.min(picks, Math.floor(+b.to) || picks));
+    if(t < f){ var x = f; f = t; t = x; }
+    var k = Math.max(0, Math.min(999, Math.floor(+b.times) || 0));
+    out.push({from:f, to:t, times:k});
+  });
+  if(!out.length) return [{from:1, to:picks, times:0}];
+  out = out.slice(0, 30);
+  for(var i = 0; i < out.length - 1; i++) if(out[i].times === 0) out[i].times = 1;   // only the last block may run on
+  return out;
+}
+function planLength(plan){   // Infinity when the last block keeps repeating
+  var n = 0; for(var i = 0; i < plan.length; i++){ var len = plan[i].to - plan[i].from + 1; if(!plan[i].times) return Infinity; n += len * plan[i].times; }
+  return n;
+}
+/* step = picks woven so far (0 = nothing woven yet). Returns where the next pick is. */
+function locate(plan, step){
+  step = Math.max(0, Math.floor(step) || 0);
+  var s = step;
+  for(var i = 0; i < plan.length; i++){
+    var b = plan[i], len = b.to - b.from + 1;
+    if(!b.times || s < len * b.times){
+      var rep = Math.floor(s / len), within = s % len;
+      return {done:false, block:i, rep:rep + 1, reps:b.times, pick:b.from + within, pickIdx:b.from - 1 + within, within:within, len:len, step:step};
+    }
+    s -= len * b.times;
+  }
+  return {done:true, step:step, block:plan.length - 1};
+}
+/* step for "go to pick N" inside the block and repeat being woven now; N outside the block jumps to that pick's first appearance */
+function stepFor(plan, nowStep, pick){
+  var here = locate(plan, nowStep), base = 0, i, b, len;
+  if(!here.done){
+    b = plan[here.block];
+    if(pick >= b.from && pick <= b.to){
+      for(i = 0; i < here.block; i++) base += (plan[i].to - plan[i].from + 1) * plan[i].times;
+      return base + (here.rep - 1) * (b.to - b.from + 1) + (pick - b.from);
+    }
+  }
+  base = 0;
+  for(i = 0; i < plan.length; i++){
+    b = plan[i]; len = b.to - b.from + 1;
+    if(pick >= b.from && pick <= b.to) return base + (pick - b.from);
+    base += len * (b.times || 1);
+  }
+  return null;
+}
+/* the plan changed: keep the block, the repeat and the pick being woven where the new plan still has them */
+function remapStep(oldPlan, step, newPlan){
+  var L = locate(oldPlan, step), i, base = 0;
+  if(L.done) return Math.min(step, planLength(newPlan));
+  var bi = Math.min(L.block, newPlan.length - 1), b = newPlan[bi], len = b.to - b.from + 1;
+  if(L.pick < b.from || L.pick > b.to){ var s2 = stepFor(newPlan, 0, L.pick); return s2 === null ? 0 : s2; }
+  for(i = 0; i < bi; i++) base += (newPlan[i].to - newPlan[i].from + 1) * newPlan[i].times;
+  var rep = L.rep - 1; if(b.times && rep >= b.times) rep = b.times - 1;
+  return base + rep * len + (L.pick - b.from);
+}
+/* tabby between pattern picks: after every pattern pick comes a tabby pick, treadles a and b by turns. Treadles the tie-up lacks are tied as plain weave
+   (odd shafts / even shafts). Returns a new draft; picks double. */
+function addTabby(d, a, b){
+  a = Math.floor(+a); b = Math.floor(+b);
+  if(d.mode !== 'treadle' || !(a >= 1 && a <= MAX_TREADLE && b >= 1 && b <= MAX_TREADLE) || a === b) return null;
+  if(d.picks.length * 2 > MAX_PICKS) return null;
+  var o = JSON.parse(JSON.stringify(d)), picks = [], wc = [], i;
+  for(i = 0; i < d.picks.length; i++){ picks.push(d.picks[i]); picks.push([i % 2 ? b : a]); if(d.weftColors.length){ wc.push(d.weftColors[i] || ''); wc.push(''); } }
+  o.picks = picks; o.weftColors = wc; o.tabby = [a, b];
+  if(o.tieup.length){
+    var odd = [], even = []; for(i = 1; i <= o.shafts; i++) (i % 2 ? odd : even).push(i);
+    while(o.tieup.length < Math.max(a, b)) o.tieup.push([]);
+    if(!o.tieup[a - 1].length) o.tieup[a - 1] = odd;
+    if(!o.tieup[b - 1].length) o.tieup[b - 1] = even;
+  }
+  o.treadles = Math.max(o.treadles, a, b, o.tieup.length);
+  o.empty = o.picks.filter(function(p){ return !p.length; }).length;
+  return o;
+}
+function label(d, p){   // "1 + 3", or "—" for an empty pick
+  return p && p.length ? p.join(' + ') : '—';
+}
+function spoken(d, p){
+  if(!p || !p.length) return 'Empty pick';
+  var w = d.mode === 'lift' ? 'Shaft' : 'Treadle';
+  if(p.length === 1) return w + ' ' + p[0];
+  return w + 's ' + p.slice(0, -1).join(', ') + ' and ' + p[p.length - 1];
+}
+/* short content fingerprint, so opening the same file again finds its saved place */
+function fingerprint(d){
+  var s = d.mode + '|' + d.picks.map(function(p){ return p.join('+'); }).join(',') + '|' + d.tieup.map(function(p){ return p.join('+'); }).join(',') + '|' + d.threading.map(function(p){ return p.join('+'); }).join(',') + '|' + (d.rising ? 1 : 0) + '|' + (d.title || '');
+  var h1 = 0x811c9dc5, h2 = 0x01000193;
+  for(var i = 0; i < s.length; i++){ var c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619) >>> 0; h2 = Math.imul(h2 ^ c, 2246822519) >>> 0; }
+  return ('0000000' + h1.toString(16)).slice(-8) + ('0000000' + h2.toString(16)).slice(-8);
+}
+/* sanity check of a stored draft (from localStorage or a backup file); returns a cleaned copy or null */
+function cleanDraft(d){
+  if(!d || typeof d !== 'object' || !Array.isArray(d.picks) || !d.picks.length || d.picks.length > MAX_PICKS) return null;
+  var mode = d.mode === 'lift' ? 'lift' : 'treadle', lim = mode === 'lift' ? MAX_SHAFT : MAX_TREADLE;
+  function arr(a, max, cap){ return (Array.isArray(a) ? a : []).slice(0, cap).map(function(p){ return nums(Array.isArray(p) ? p.join(' ') : p, max); }); }
+  function cols(a, cap){ return (Array.isArray(a) ? a : []).slice(0, cap).map(function(c){ return /^#[0-9a-f]{6}$/i.test(c) ? c : ''; }); }
+  var o = {mode:mode, rising:d.rising !== false, picks:arr(d.picks, lim, MAX_PICKS), tieup:arr(d.tieup, MAX_SHAFT, MAX_TREADLE), threading:arr(d.threading, MAX_SHAFT, MAX_ENDS),
+           weftColors:cols(d.weftColors, MAX_PICKS), warpColors:cols(d.warpColors, MAX_ENDS), palette:[], title:String(d.title || '').replace(/[\x00-\x1f\x7f]+/g, ' ').slice(0, 80), typed:!!d.typed,
+           tabby:Array.isArray(d.tabby) && d.tabby.length === 2 ? [Math.floor(+d.tabby[0]) || 0, Math.floor(+d.tabby[1]) || 0] : null};
+  var hi = 0, sh = 0; o.picks.forEach(function(p){ p.forEach(function(x){ if(x > hi) hi = x; }); });
+  o.tieup.forEach(function(p){ p.forEach(function(x){ if(x > sh) sh = x; }); }); o.threading.forEach(function(p){ p.forEach(function(x){ if(x > sh) sh = x; }); });
+  o.shafts = Math.max(Math.min(MAX_SHAFT, +d.shafts || 0), sh, mode === 'lift' ? hi : 0) || (mode === 'lift' ? 4 : 0);
+  o.treadles = mode === 'treadle' ? Math.max(Math.min(MAX_TREADLE, +d.treadles || 0), hi, o.tieup.length) : 0;
+  o.empty = o.picks.filter(function(p){ return !p.length; }).length;
+  if(o.picks.length === o.empty) return null;
+  return o;
+}
+return {parseWif:parseWif, parseTyped:parseTyped, shaftsUp:shaftsUp, canDrawCloth:canDrawCloth, clothRow:clothRow, cleanPlan:cleanPlan,
+        planLength:planLength, locate:locate, stepFor:stepFor, remapStep:remapStep, addTabby:addTabby, label:label, spoken:spoken, fingerprint:fingerprint, cleanDraft:cleanDraft, nums:nums,
+        MAX_PICKS:MAX_PICKS};
+})();
+/*CORE-END*/
+</script>
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+var SITE = 'https://samsbench.com/treadle-mark/';
+var APP_KEY = 'treadle-mark';
+var VERIFY_URL = 'https://app-bizz-api.whop.site/api/verify';
+var CHECKOUT_HOME = 'https://whop.com/checkout/ch_WLpylUGKt4hOOYT/';
+var PRICE = '$15';
+var FREE_DRAFTS = 2;
+var KEY = 'tm.v1', PROKEY = 'tm.pro';
+/* gift codes are checked by app-bizz-api (11-25 attack fix #6): build.py writes their fingerprints to gift_hashes.json, never into this page */
+var GIFT_OK = {};
+function giftAsk(h){ return fetch(VERIFY_URL, {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({app:APP_KEY, gift:h})}).then(function(r){ if(!r.ok) throw new Error('http ' + r.status); return r.json(); }).then(function(j){ if(!j || !j.ok) throw new Error('bad reply'); GIFT_OK[h] = !!j.valid; return GIFT_OK[h]; }); }
+
+/* ---------- measurement (GoatCounter). ?via= follows the visitor down the funnel (fair-season / bond-hours pattern) ----------
+   Letters: each recipient has their own code tm + 3 characters (tmk7q) and passes on tmk7q-s (the share button).
+   The landing event keeps the personal code (via-tmk7q / via-tmk7q-s); funnel events carry the group (.tmmail / .tmshare) so a test is one row.
+   A browser that came in on tmk7q and then opens tmk7q-s is the recipient checking their own link: not a pass-on.
+   The source is kept 60 days in this browser, because the real use is coming back to the loom another day. */
+var GC_CODE = 'treadlemark';
+var VIA_EV = '', OWN_RE = /^(tm[a-z0-9]{3}|tmb\d{4})(-s)?$/;
+function viaGroup(v){ var m = OWN_RE.exec(v); return m ? (/^tmb\d{4}$/.test(m[1]) ? 'tmb' : 'tm') + (m[2] ? 'share' : 'mail') : v; }   // letter codes never start tmb+digit (make_letters.py)
+function ownCodes(){ try{ var a = JSON.parse(localStorage.getItem('tm.vias') || '[]'); return Array.isArray(a) ? a.filter(function(x){ var m = OWN_RE.exec(x); return m && !m[2]; }) : []; }catch(e){ return []; } }
+var SRC = (function(){ try{
+  var q = new URLSearchParams(location.search), v = (q.get('via') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20) || (q.get('a') ? 'aff' : '');
+  VIA_EV = v;
+  var m = OWN_RE.exec(v), seen = ownCodes();
+  try{ if(m && !m[2] && seen.indexOf(v) < 0){ seen.push(v); localStorage.setItem('tm.vias', JSON.stringify(seen.slice(-20))); } }catch(e){}
+  if(m && m[2] && seen.indexOf(m[1]) >= 0){ VIA_EV = ''; v = m[1]; }   // own share link: still their own visit
+  if(v){ try{ localStorage.setItem('tm.src', JSON.stringify({v:v, t:Date.now()})); }catch(e){} try{ sessionStorage.setItem('tm.src', v); }catch(e){} return viaGroup(v); }
+  var s = ''; try{ s = sessionStorage.getItem('tm.src') || ''; }catch(e){}
+  if(!s){ try{ var o = JSON.parse(localStorage.getItem('tm.src') || 'null'); if(o && typeof o.v === 'string' && Date.now() - o.t < 60 * 864e5) s = o.v; }catch(e){} }
+  return viaGroup(s);
+}catch(e){ return ''; } })();
+var SELFTEST = SRC.indexOf('selftest') === 0;
+try{ if(new URLSearchParams(location.search).has('skipgc') || localStorage.getItem('skipgc')) GC_CODE = ''; }catch(e){}
+/* count a letter-link visit only once a person is there (click, key, scroll, touch, or 8 s with the page in front), so mail scanners don't count;
+   a pass-on visit (-s) counts once per browser. Self-tests fire at once. */
+function fireVia(){
+  if(SELFTEST){ track('via-' + VIA_EV); return; }
+  var shareOnce = /-s$/.test(VIA_EV) || VIA_EV === 'share', done = false, shown = 0, tick = null;
+  if(shareOnce){ try{ var sv = JSON.parse(localStorage.getItem('tm.sv') || '[]'); if(Array.isArray(sv) && sv.indexOf(VIA_EV) >= 0) return; }catch(e){} }
+  function go(){
+    if(done) return; done = true; clearInterval(tick);
+    ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(function(t){ window.removeEventListener(t, go, true); });
+    if(shareOnce){ try{ var a = JSON.parse(localStorage.getItem('tm.sv') || '[]'); if(!Array.isArray(a)) a = []; a.push(VIA_EV); localStorage.setItem('tm.sv', JSON.stringify(a.slice(-20))); }catch(e){} }
+    track('via-' + VIA_EV);
+  }
+  ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(function(t){ window.addEventListener(t, go, {capture: true, passive: true}); });
+  tick = setInterval(function(){ if(document.visibilityState === 'visible' && ++shown >= 8) go(); }, 1000);
+}
+function shareLink(){ var own = ownCodes(); return SITE + '?via=' + (own.length ? own[own.length - 1] + '-s' : 'share'); }
+/* funnel: tool-start → own-draft (a real .wif or a typed treadling) → weave-own (first pick stepped on it) → picks-12 → resumed (came back another day and kept going) → buy */
+var FUNNEL_EV = {'tool-start':1, 'own-draft':1, 'wif-loaded':1, 'typed-draft':1, 'weave-own':1, 'picks-12':1, 'resumed':1, 'repeat-done':1,
+                 'pro-view':1, 'pro-limit':1, 'buy-click':1, 'bought-return':1, 'pro-unlocked':1, 'pro-gift':1, 'share-copy':1};
+var ALL_EVENTS = ['tool-start','sample-open','own-draft','wif-loaded','wif-bad','typed-draft','typed-bad','weave-own','picks-12','resumed','repeat-done','plan-set','plan-done','tabby-on',
+                  'key-advance','voice-on','awake-on','view-shafts','jump','pro-view','pro-limit','buy-click','bought-return','pro-unlocked','pro-notfound','pro-gift','code-miss',
+                  'share-copy','backup','restore'];
+var ONCE = {}, QUEUE = [], SENDING = false, GC_READY = 0, WAITS = 0;
+/* one hit every 700 ms, the first 1.5 s after count.js loads: GoatCounter drops hits above ~4/s per visitor (bizz-handbell 11-24).
+   Self-tests send only "<event>.selftest*"; ?skipgc or localStorage.skipgc sends nothing. */
+function track(name){
+  try{
+    if(!GC_CODE) return;
+    if(SELFTEST){ QUEUE.push(name.indexOf('via-') === 0 ? name : name + '.' + SRC); drain(); return; }
+    if(SRC && FUNNEL_EV[name]) QUEUE.push(name + '.' + SRC);
+    QUEUE.push(name); drain();
+  }catch(e){}
+}
+function drain(){
+  if(SENDING || !QUEUE.length) return;
+  if(!(window.goatcounter && window.goatcounter.count)){ if(++WAITS > 75){ QUEUE.length = 0; return; } SENDING = true; setTimeout(function(){ SENDING = false; drain(); }, 400); return; }
+  if(!GC_READY) GC_READY = Date.now();
+  if(Date.now() - GC_READY < 1500){ SENDING = true; setTimeout(function(){ SENDING = false; drain(); }, 1500 - (Date.now() - GC_READY)); return; }
+  var n = QUEUE.shift(); SENDING = true;
+  try{ window.goatcounter.count({path: n, title: n, event: true}); }catch(e){}
+  setTimeout(function(){ SENDING = false; drain(); }, 700);
+}
+function trackOnce(name){ if(ONCE[name]) return; ONCE[name] = 1; track(name); }
+/* buy-click: the page is about to leave for Whop, so it can't wait in the queue (r1 code #3): sent at once, tagged copy first */
+function trackNow(name){
+  try{
+    if(!GC_CODE) return;
+    if(SELFTEST || !(window.goatcounter && window.goatcounter.count)){ track(name); return; }
+    var list = SRC && FUNNEL_EV[name] ? [name + '.' + SRC, name] : [name];
+    list.forEach(function(n){ window.goatcounter.count({path: n, title: n, event: true}); });
+  }catch(e){}
+}
+/* someone is really here (a mail scanner that renders the page never presses, scrolls or touches anything) */
+var HUMAN = false, onHuman = [];
+['pointerdown', 'keydown', 'scroll', 'touchstart', 'wheel'].forEach(function(t){ window.addEventListener(t, function(){ if(HUMAN) return; HUMAN = true; onHuman.splice(0).forEach(function(f){ f(); }); }, {capture: true, passive: true}); });
+function started(){ trackOnce('tool-start'); }
+
+/* ---------- state ---------- */
+function lsGet(k, d){ try{ var t = localStorage.getItem(k); return t ? JSON.parse(t) : d; }catch(e){ return d; } }
+function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } }
+function today(){ var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function cleanProject(p){
+  if(!p || typeof p !== 'object') return null;
+  var d = TM.cleanDraft(p.draft); if(!d) return null;
+  var o = {id: /^[a-z0-9]{4,40}$/.test(p.id) ? p.id : 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+           name: String(p.name || d.title || 'Untitled draft').replace(/[\x00-\x1f\x7f]+/g, ' ').trim().slice(0, 80) || 'Untitled draft',
+           draft: d, fp: typeof p.fp === 'string' ? p.fp.slice(0, 32) : TM.fingerprint(d), sample: !!p.sample,
+           plan: TM.cleanPlan(p.plan, d.picks.length), step: Math.max(0, Math.floor(+p.step) || 0),
+           view: p.view === 'shaft' ? 'shaft' : 'treadle', side: p.side === 'right' ? 'right' : 'left', shuttle: p.shuttle === 'L' || p.shuttle === 'R' ? p.shuttle : '',
+           ppi: Math.max(0, Math.min(200, +p.ppi || 0)), lastDay: /^\d{4}-\d\d-\d\d$/.test(p.lastDay) ? p.lastDay : '', lastT: +p.lastT || 0,
+           created: +p.created || Date.now(), touched: +p.touched || Date.now(), finite: 0};
+  if(d.mode === 'lift') o.view = 'shaft';
+  if(o.view === 'shaft' && d.mode === 'treadle' && !d.tieup.length) o.view = 'treadle';
+  return o;
+}
+var DKEY = 'tm.d.';   // each draft in its own key; the place-keeping list in KEY stays small (r1 code #4)
+function cleanState(st){
+  if(!st || st.v !== 1 || !Array.isArray(st.projects)) return null;
+  var ids = {}, out = [];
+  st.projects.slice(0, 200).forEach(function(p){ p = cleanProject(p); if(p && !ids[p.id]){ ids[p.id] = 1; out.push(p); } });
+  return {v:1, projects:out, voice:!!st.voice, awake:st.awake !== false};
+}
+function loadState(){
+  var raw = null, st = null; try{ raw = localStorage.getItem(KEY); }catch(e){}
+  if(!raw) return null;
+  try{ st = JSON.parse(raw); }catch(e){}
+  if(st && st.v === 1 && Array.isArray(st.projects)) st.projects.forEach(function(p){ if(p && !p.draft && typeof p.id === 'string') p.draft = lsGet(DKEY + p.id, null); });
+  var c = cleanState(st);
+  if(!c){ try{ localStorage.setItem('tm.unreadable.' + Date.now(), raw); }catch(e){} }   // never overwrite what we couldn't read without a copy
+  return c;
+}
+var S = loadState() || {v:1, projects:[], voice:false, awake:true};
+var PRO = lsGet(PROKEY, {}) || {};
+function isPro(){ return !!(PRO && (PRO.email || PRO.gift)); }
+var SAVE_OK = true;
+function setSaveOk(ok){ if(ok !== SAVE_OK){ SAVE_OK = ok; $('noSave').classList.toggle('hide', ok); $('wNoSave').classList.toggle('hide', ok); } return ok; }
+function save(){
+  var meta = {v:1, voice:S.voice, awake:S.awake, projects:S.projects.map(function(p){ var o = {}; Object.keys(p).forEach(function(k){ if(k !== 'draft') o[k] = p[k]; }); return o; })};
+  return setSaveOk(lsSet(KEY, meta));
+}
+function saveDraft(p){ return setSaveOk(lsSet(DKEY + p.id, p.draft)); }
+function dropDraft(id){ try{ localStorage.removeItem(DKEY + id); }catch(e){} }
+function own(){ return S.projects.filter(function(p){ return !p.sample; }); }
+function find(id){ for(var i = 0; i < S.projects.length; i++) if(S.projects[i].id === id) return S.projects[i]; return null; }
+var toastT = null;
+function say(t){ var el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(function(){ el.classList.remove('show'); }, 3800); }
+
+/* ---------- opening drafts ---------- */
+function addProject(d, name, extra){
+  var fp = TM.fingerprint(d), same = null;
+  if(!d.typed) S.projects.forEach(function(p){ if(p.fp === fp && !p.sample && !(extra && extra.sample)) same = p; });   // the same .wif again: its place (typed treadlings are never merged, r1)
+  if(same){ save(); openWeave(same.id); say(same.step ? 'You were on this draft. Picking up where you stopped.' : 'This draft is already here.'); return same; }
+  if(!(extra && extra.sample) && !isPro() && own().length >= FREE_DRAFTS){ proGate('More than ' + FREE_DRAFTS + ' drafts'); return null; }
+  var p = cleanProject({id:'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name:name, draft:d, fp:fp, sample:extra && extra.sample, step:0});
+  if(!p) return null;
+  if(d.mode === 'treadle' && !d.treadles) return null;
+  if(!saveDraft(p) && SAVE_OK === false && lsGet('tm.probe', null) !== null){ dropDraft(p.id); setSaveOk(true); say('This browser is out of room for drafts. Delete a draft you\'ve finished, then open this one again.'); return null; }
+  S.projects.unshift(p); save();
+  if(!p.sample) try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}   // ask the browser not to clear it (r1 weaver M2)
+  if(d.cut) say('This draft is longer than ' + TM.MAX_PICKS + ' picks. Only the first ' + TM.MAX_PICKS + ' were read.');
+  else if(d.trimmed) say('Left out ' + d.trimmed + ' empty picks at the end of the file.');
+  else if(d.empty) say('This draft has ' + d.empty + ' empty pick' + (d.empty > 1 ? 's' : '') + ' (no treadle). They show as "No treadle".');
+  openWeave(p.id); return p;
+}
+function readWif(file){
+  started();
+  if(!file) return;
+  if(file.size > 3e6){ track('wif-bad'); $('openMsg').innerHTML = '<p class="err">That file is too big to be a weaving draft.</p>'; return; }
+  var rd = new FileReader();
+  rd.onload = function(){
+    var text = '';
+    try{ text = new TextDecoder('utf-8', {fatal: true}).decode(rd.result); }catch(e){ try{ text = new TextDecoder('windows-1252').decode(rd.result); }catch(e2){ text = ''; } }   // WeaveIt / Fiberworks save Windows text (r1)
+    var r = TM.parseWif(text);
+    if(!r.ok){ track('wif-bad'); $('openMsg').innerHTML = '<p class="err">' + esc(r.why) + '</p>'; return; }
+    $('openMsg').textContent = '';
+    var nm = (r.draft.title || file.name.replace(/\.(wif|txt)$/i, '')).slice(0, 80);
+    var before = S.projects.length;
+    var p = addProject(r.draft, nm);
+    if(p && S.projects.length > before){ track('wif-loaded'); track('own-draft'); }
+  };
+  rd.onerror = function(){ $('openMsg').innerHTML = '<p class="err">Couldn\'t read that file. Try saving it again from your weaving program.</p>'; };
+  rd.readAsArrayBuffer(file);
+}
+$('wayWif').addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); $('wifIn').click(); } });
+$('wifIn').addEventListener('change', function(){ readWif(this.files && this.files[0]); this.value = ''; });
+['dragenter', 'dragover'].forEach(function(t){ document.addEventListener(t, function(e){ if(!$('home').classList.contains('hide')){ e.preventDefault(); $('ways').classList.add('drop'); } }); });
+['dragleave', 'drop'].forEach(function(t){ document.addEventListener(t, function(e){ $('ways').classList.remove('drop'); }); });
+document.addEventListener('dragover', function(e){ e.preventDefault(); });   // a file dropped on the loom screen must not navigate away
+document.addEventListener('drop', function(e){ e.preventDefault(); if($('home').classList.contains('hide')) return; var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if(f) readWif(f); });
+
+var SAMPLE_WIF = '[WIF]\nVersion=1.1\nSource Program=Treadle Mark sample\n[WEAVING]\nShafts=4\nTreadles=4\nRising Shed=yes\n[TEXT]\nTitle=Sample: 4-shaft point twill\n' +
+  '[COLOR PALETTE]\nEntries=3\nRange=0,255\n[COLOR TABLE]\n1=236,226,204\n2=35,63,120\n3=168,52,31\n[WARP]\nThreads=32\nColor=1\n[WEFT]\nThreads=16\nColor=2\n[TIEUP]\n1=1,2\n2=2,3\n3=3,4\n4=1,4\n' +
+  '[THREADING]\n' + [1,2,3,4,3,2,1,2,3,4,3,2,1,2,3,4,3,2,1,2,3,4,3,2,1,2,3,4,3,2,1,2].map(function(s, i){ return (i + 1) + '=' + s; }).join('\n') +
+  '\n[TREADLING]\n' + [1,2,3,4,3,2,1,2,3,4,3,2,1,2,3,4].map(function(t, i){ return (i + 1) + '=' + t; }).join('\n') +
+  '\n[WEFT COLORS]\n13=3\n14=3\n15=3\n16=3\n';
+$('waySample').addEventListener('click', function(){
+  started(); track('sample-open');
+  var ex = null; S.projects.forEach(function(p){ if(p.sample) ex = p; });
+  if(ex){ openWeave(ex.id); return; }
+  addProject(TM.parseWif(SAMPLE_WIF).draft, 'Sample: 4-shaft point twill', {sample:true});
+});
+
+/* typing */
+function typedKind(){ var r = document.querySelector('input[name=kind]:checked'); return r ? r.value : 'treadle'; }
+function syncKind(){ var lift = typedKind() === 'lift'; $('tCountLbl').textContent = lift ? 'Shafts on your loom' : 'Treadles on your loom'; $('tCount').placeholder = lift ? '4' : 'any'; }
+function typedPreview(){
+  var t = $('tText').value, out = $('tPrev');
+  if(!t.trim()){ out.textContent = ''; return null; }
+  var r = TM.parseTyped(t, typedKind(), +$('tCount').value || (typedKind() === 'lift' ? 4 : 0), $('tRev').checked);
+  if(!r.ok){ out.innerHTML = '<span class="err">' + esc(r.why) + '</span>'; return null; }
+  var shown = r.draft.picks.slice(0, 40).map(function(p){ return p.join('+'); }).join(' ');
+  out.textContent = r.picks + (r.picks === 1 ? ' pick: ' : ' picks: ') + shown + (r.picks > 40 ? ' …' : '');
+  return r;
+}
+$('wayType').addEventListener('click', function(){ started(); $('typeSec').classList.remove('hide'); $('tText').focus(); $('typeSec').scrollIntoView({block:'start'}); });
+$('tCancel').addEventListener('click', function(){ $('typeSec').classList.add('hide'); });
+$('tText').addEventListener('input', typedPreview);
+document.querySelectorAll('input[name=kind]').forEach(function(r){ r.addEventListener('change', function(){ syncKind(); typedPreview(); }); });
+$('tCount').addEventListener('input', typedPreview); $('tRev').addEventListener('change', typedPreview);
+$('tGo').addEventListener('click', function(){
+  var r = typedPreview();
+  if(!r){ track('typed-bad'); if(!$('tText').value.trim()) $('tPrev').innerHTML = '<span class="err">Type the treadling first, like 1 2 3 4 3 2.</span>'; return; }
+  var before = S.projects.length;
+  var p = addProject(r.draft, $('tName').value.trim() || 'Typed treadling, ' + new Date().toLocaleDateString('en-US', {month:'short', day:'numeric'}));
+  if(p && S.projects.length > before){ track('typed-draft'); track('own-draft'); $('tText').value = ''; $('tName').value = ''; $('tPrev').textContent = ''; $('typeSec').classList.add('hide'); }
+});
+
+/* ---------- draft list ---------- */
+function thumb(cv, d){
+  var ctx = cv.getContext('2d'), W = 28, H = 28; cv.width = W; cv.height = H;
+  if(TM.canDrawCloth(d)){
+    for(var y = 0; y < H; y++){ var pi = y % d.picks.length, row = TM.clothRow(d, pi, Math.min(W, d.threading.length) || 1);
+      for(var x = 0; x < W; x++){ var up = row[x % row.length]; ctx.fillStyle = up ? (d.warpColors[x % row.length] || '#e8dcc2') : (d.weftColors[pi] || '#233f78'); ctx.fillRect(x, H - 1 - y, 1, 1); } }
+  } else {
+    var n = d.mode === 'lift' ? d.shafts : d.treadles; ctx.fillStyle = '#e8dcc2'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#233f78';
+    for(var i = 0; i < Math.min(H, d.picks.length); i++) d.picks[i].forEach(function(t){ var x = Math.floor((t - 1) * W / Math.max(1, n)); ctx.fillRect(x, H - 1 - i, Math.max(1, Math.floor(W / Math.max(1, n))), 1); });
+  }
+}
+function whereTxt(p){
+  var L = TM.locate(p.plan, p.step), d = p.draft;
+  if(L.done) return 'Plan finished · ' + p.step + ' picks woven';
+  var s = 'Pick ' + L.pick + ' of ' + d.picks.length;
+  if(p.plan.length > 1) s += ' · block ' + (L.block + 1) + ' of ' + p.plan.length;
+  s += ' · repeat ' + L.rep + (L.reps ? ' of ' + L.reps : '');
+  if(p.lastDay) s += ' · last woven ' + new Date(p.lastDay + 'T12:00:00').toLocaleDateString('en-US', {month:'short', day:'numeric'});
+  return s;
+}
+function renderList(){
+  var list = S.projects.slice().sort(function(a, b){ return b.touched - a.touched; });
+  $('draftSec').classList.toggle('hide', !list.length);
+  $('draftList').innerHTML = list.map(function(p){
+    return '<div class="dcard"><canvas data-th="' + p.id + '" width="28" height="28" aria-hidden="true"></canvas><div><h3>' + esc(p.name) + '</h3><div class="where">' + esc(whereTxt(p)) + '</div></div>' +
+      '<button type="button" class="btn small" data-open="' + p.id + '">' + (p.step ? 'Carry on' : 'Start') + '</button></div>';
+  }).join('');
+  list.forEach(function(p){ var c = document.querySelector('canvas[data-th="' + p.id + '"]'); if(c) thumb(c, p.draft); });
+}
+$('draftList').addEventListener('click', function(e){ var b = e.target.closest('[data-open]'); if(b){ started(); openWeave(b.getAttribute('data-open')); } });
+
+/* ---------- the loom screen ---------- */
+var CUR = null, SESS = {};   // SESS[id] = picks stepped this visit
+function openWeave(id){
+  var p = find(id); if(!p) return;
+  CUR = p; p.touched = Date.now(); save();
+  $('home').classList.add('hide'); $('weave').classList.remove('hide');
+  if(location.hash !== '#weave') try{ history.pushState({w:id}, '', '#weave'); }catch(e){}
+  window.scrollTo(0, 0); renderWeave(); wake(true);
+}
+function goHome(fromPop){
+  CUR = null; wake(false);
+  $('weave').classList.add('hide'); $('home').classList.remove('hide');
+  if(!fromPop && location.hash === '#weave') try{ history.back(); }catch(e){}
+  renderList(); renderPro();
+}
+window.addEventListener('popstate', function(){ if(CUR && location.hash !== '#weave') goHome(true); });
+$('wHome').addEventListener('click', function(){ goHome(false); });
+$('wDoneHome').addEventListener('click', function(){ goHome(false); });
+
+function shown(p, idx){   // what the board shows on a pick: treadles, or shafts up
+  var d = p.draft;
+  if(p.view === 'shaft'){ var up = TM.shaftsUp(d, idx); return {list: up || [], n: d.shafts, word: 'Shaft', up: true}; }
+  return {list: d.picks[idx] || [], n: d.treadles, word: 'Treadle', up: false};
+}
+function renderWeave(){
+  var p = CUR; if(!p) return;
+  var d = p.draft, L = TM.locate(p.plan, p.step);
+  $('wName').textContent = p.name;
+  $('wDone').classList.toggle('hide', !L.done);
+  ['wBoard', 'wSay', 'wExtra', 'wNexts'].forEach(function(k){ $(k).classList.toggle('hide', L.done); });
+  $('wNext').disabled = !!L.done;
+  $('wBack').disabled = p.step === 0;
+  var inch = p.ppi ? ' · about ' + (p.step / p.ppi).toFixed(1) + ' in woven' : '';
+  if(L.done){
+    $('wPickWord').textContent = 'Done'; $('wPick').textContent = ''; $('wOf').textContent = '';
+    $('wWhere').textContent = p.step + ' picks woven' + inch;
+    $('wDoneTxt').textContent = 'You wove all ' + p.step + ' picks of the plan. Back once with the Back button if the last pick isn\'t in yet.';
+    drawCloth(p, d.picks.length - 1); return;
+  }
+  $('wPickWord').textContent = 'Pick'; $('wPick').textContent = L.pick; $('wOf').textContent = 'of ' + d.picks.length;
+  var w = (p.plan.length > 1 ? 'Block ' + (L.block + 1) + ' of ' + p.plan.length + ' (picks ' + p.plan[L.block].from + '–' + p.plan[L.block].to + ') · ' : '') +
+          'Repeat ' + L.rep + (L.reps ? ' of ' + L.reps : '') + ' · ' + p.step + ' picks woven' + inch;
+  $('wWhere').textContent = w;
+  var sh = shown(p, L.pickIdx), n = Math.max(sh.n, 1), b = $('wBoard'), order = [];
+  for(var i = 1; i <= n; i++) order.push(i);
+  if(p.side === 'right') order.reverse();
+  b.className = 'board' + (n > 10 ? ' many' : '') + (n > 18 ? ' lots' : '');
+  b.innerHTML = order.map(function(t){ return '<div class="tr' + (sh.list.indexOf(t) >= 0 ? ' on' : '') + '">' + t + '</div>'; }).join('');
+  if(sh.up && sh.list === null){ $('wSay').textContent = 'No tie-up in this draft'; }
+  else if(!sh.list.length) $('wSay').textContent = sh.up ? 'No shafts up (empty pick in the draft)' : 'No treadle (empty pick in the draft)';
+  else $('wSay').textContent = (sh.up ? 'Lift ' : '') + (sh.list.length === 1 ? sh.word + ' ' : sh.word + 's ') + sh.list.join(' + ');
+  var ex = [];
+  var wc = d.weftColors[L.pickIdx];
+  var multi = d.weftColors.some(function(c){ return c && c !== d.weftColors[0]; });
+  if(multi){
+    var prevC = p.step > 0 ? d.weftColors[TM.locate(p.plan, p.step - 1).pickIdx] : '';
+    ex.push((p.step > 0 && prevC !== wc ? '<span class="change">Change shuttle</span> ' : '') + '<span class="chip" style="background:' + (wc || 'transparent') + '"></span>' + (wc ? 'Weft colour for this pick' : 'Weft colour not set in the draft'));
+  }
+  if(!d.rising && d.mode === 'treadle') ex.push('Draft written for a sinking shed (counterbalance / countermarche tie-up)');
+  if(d.tabby) ex.push(d.picks[L.pickIdx] && d.picks[L.pickIdx].length === 1 && (d.picks[L.pickIdx][0] === d.tabby[0] || d.picks[L.pickIdx][0] === d.tabby[1]) && L.pickIdx % 2 === 1 ? 'Tabby pick' : 'Pattern pick');
+  if(p.shuttle){ var fromL = (p.shuttle === 'L') === (p.step % 2 === 0); ex.push('Shuttle from the ' + (fromL ? 'left →' : 'right ←')); }
+  if(p.view === 'shaft' && d.mode === 'treadle') ex.push('Treadles ' + TM.label(d, d.picks[L.pickIdx]));
+  $('wExtra').innerHTML = ex.join(' · ');
+  function dot(i){ return multi && d.weftColors[i] ? '<span class="chip" style="background:' + d.weftColors[i] + ';width:14px;height:14px;vertical-align:-2px;margin:0 4px 0 0"></span>' : ''; }
+  var nx = []; for(var k = 1; k <= 4; k++){ var Lk = TM.locate(p.plan, p.step + k); if(Lk.done) break; var s2 = shown(p, Lk.pickIdx); nx.push('<li>' + dot(Lk.pickIdx) + (k === 1 ? 'Next' : 'Then') + ' <b>' + (s2.list && s2.list.length ? s2.list.join('+') : '—') + '</b> <span>(pick ' + Lk.pick + ')</span></li>'); }
+  if(p.step > 0){ var Lp = TM.locate(p.plan, p.step - 1); var sp = shown(p, Lp.pickIdx); nx.unshift('<li>Last <b>' + (sp.list && sp.list.length ? sp.list.join('+') : '—') + '</b> <span>(pick ' + Lp.pick + ')</span></li>'); }
+  $('wNexts').innerHTML = nx.join('');
+  if($('wWhole').open) renderSeq();
+  drawCloth(p, L.pickIdx);
+}
+/* the whole treadling, to check against the paper draft; a tap goes to that pick in the repeat being woven */
+function renderSeq(){
+  var p = CUR; if(!p) return; var d = p.draft, L = TM.locate(p.plan, p.step), cur = L.done ? -1 : L.pickIdx, out = [], n = Math.min(d.picks.length, 2000);
+  for(var i = 0; i < n; i++){ var sh = shown(p, i); out.push('<button type="button" data-pick="' + (i + 1) + '"' + (i === cur ? ' class="cur" aria-current="true"' : '') + '><i>' + (i + 1) + '</i>' + (sh.list && sh.list.length ? sh.list.join('+') : '—') + '</button>'); }
+  if(d.picks.length > n) out.push('<span>… ' + (d.picks.length - n) + ' more</span>');
+  $('wSeq').innerHTML = out.join('');
+  var c = $('wSeq').querySelector('.cur'); if(c) c.scrollIntoView({block:'nearest'});
+}
+$('wWhole').addEventListener('toggle', function(){ if(this.open) renderSeq(); });
+$('wSeq').addEventListener('click', function(e){
+  var b = e.target.closest('[data-pick]'); if(!b || !CUR) return;
+  var n = +b.getAttribute('data-pick'), was = CUR.step, s2 = TM.stepFor(CUR.plan, CUR.step, n);
+  if(s2 === null){ say('Pick ' + n + ' isn\'t in your weaving plan.'); return; }
+  CUR.step = s2; keepShuttle(CUR, was); save(); track('jump'); renderWeave(); b.blur();
+});
+/* the shuttle stays where it physically is when you jump: keep the side shown for the new pick (r1 weaver S4) */
+function keepShuttle(p, oldStep){ if(p.shuttle && (p.step - oldStep) % 2) p.shuttle = p.shuttle === 'L' ? 'R' : 'L'; }
+/* the cloth near the fell: the pick you're on outlined, the next three faint above it, what's woven (in plan order) below */
+function drawCloth(p, curIdx){
+  var d = p.draft, cv = $('wCanvas'), box = $('wCloth');
+  if(!TM.canDrawCloth(d)){ box.classList.add('hide'); return; }
+  box.classList.remove('hide');
+  var avail = Math.min(620, (box.clientWidth || 320) - 26), ends = Math.min(d.threading.length, Math.max(8, Math.floor(avail / 6))), cell = Math.max(5, Math.min(16, Math.floor(avail / ends)));
+  var U = 3, R = 20, L0 = TM.locate(p.plan, p.step);
+  cv.width = ends * cell; cv.height = R * cell;
+  var ctx = cv.getContext('2d'), dark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches, gap = cell > 6 ? 1 : 0;
+  ctx.fillStyle = dark ? '#221f18' : '#fffcf5'; ctx.fillRect(0, 0, cv.width, cv.height);
+  for(var r = 0; r < R; r++){
+    var st = p.step + U - r; if(st < 0) break;
+    var L = TM.locate(p.plan, st); if(L.done) continue;
+    var row = TM.clothRow(d, L.pickIdx, ends), wc = d.weftColors[L.pickIdx] || '#233f78';
+    ctx.globalAlpha = r < U ? 0.3 : 1;
+    for(var x = 0; x < ends; x++){ ctx.fillStyle = row[x] ? (d.warpColors[x] || '#e8dcc2') : wc; ctx.fillRect(x * cell, r * cell, cell - gap, cell - gap); }
+  }
+  ctx.globalAlpha = 1;
+  if(!L0.done){ ctx.strokeStyle = dark ? '#ffb4a3' : '#a8341f'; ctx.lineWidth = 3; ctx.strokeRect(1.5, U * cell - 1.5, cv.width - 3, cell + 2); }
+  $('wClothTxt').textContent = 'The cloth as the draft has it. Outlined: the pick you\'re on. Faint above it: the next three. Below: what you\'ve woven' + (ends < d.threading.length ? ' (first ' + ends + ' of ' + d.threading.length + ' ends)' : '') + '.';
+}
+
+function speak(p){
+  if(!S.voice || !window.speechSynthesis) return;
+  try{
+    var L = TM.locate(p.plan, p.step); if(L.done){ speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance('Plan finished')); return; }
+    var sh = shown(p, L.pickIdx), txt = !sh.list || !sh.list.length ? 'Empty pick' : (sh.list.length === 1 ? sh.word + ' ' + sh.list[0] : sh.word + 's ' + sh.list.slice(0, -1).join(', ') + ' and ' + sh.list[sh.list.length - 1]);
+    speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(txt); u.lang = 'en-US'; u.rate = 1.05; speechSynthesis.speak(u);
+  }catch(e){}
+}
+var lastTap = 0, SESS0 = {};
+function step(delta, how){
+  var p = CUR; if(!p) return;
+  if(how === 'tap'){ var now = Date.now(); if(now - lastTap < 250) return; lastTap = now; }   // a double tap is one pick (r1 weaver NIT)
+  var L = TM.locate(p.plan, p.step);
+  if(delta > 0 && L.done) return;
+  if(delta < 0 && p.step === 0) return;
+  p.step = Math.max(0, p.step + delta);
+  if(delta > 0 && !p.sample){
+    trackOnce('weave-own');
+    if(!(p.id in SESS0)) SESS0[p.id] = p.step - 1;
+    SESS[p.id] = Math.max(SESS[p.id] || 0, p.step - SESS0[p.id]);
+    if(SESS[p.id] >= 12) trackOnce('picks-12');   // 12 picks further on than where this visit started, not 12 presses (r1 code #10)
+    if(p.lastT && Date.now() - p.lastT >= 6 * 3600e3) trackOnce('resumed');   // back at the loom after 6+ hours (r1 code #7: not midnight)
+    p.lastDay = today(); p.lastT = Date.now();
+    var L2 = TM.locate(p.plan, p.step);
+    if(!L2.done && L2.within === 0 && p.step > 0) trackOnce('repeat-done');
+    if(L2.done) trackOnce('plan-done');
+  }
+  if(how === 'key') trackOnce('key-advance');
+  p.touched = Date.now(); save(); renderWeave(); speak(p);
+}
+$('wNext').addEventListener('click', function(){ step(1, 'tap'); });
+$('wBack').addEventListener('click', function(){ step(-1, 'tap'); });
+/* a tapped or clicked button keeps no focus, so a pedal that sends Space after a tap on Back can't press Back again */
+document.querySelectorAll('#weave button').forEach(function(b){ b.addEventListener('pointerup', function(){ setTimeout(function(){ b.blur(); }, 0); }); });
+$('wAgain').addEventListener('click', function(){ if(CUR && confirm('Start the plan again from its first pick?')){ var was = CUR.step; CUR.step = 0; keepShuttle(CUR, was); save(); renderWeave(); } });
+document.addEventListener('keydown', function(e){
+  if(!CUR || $('weave').classList.contains('hide') || $('setDlg').open) return;
+  var t = e.target; if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
+  if(e.ctrlKey || e.metaKey || e.altKey) return;
+  var k = e.key;
+  if(k === ' ' || k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || k === 'Enter' || k === 'n' || k === 'N'){
+    if((k === ' ' || k === 'Enter') && t && (t.tagName === 'BUTTON' || t.tagName === 'A')) return;   // a focused button does its own job (only keyboard users have one focused: see blur below)
+    e.preventDefault(); if(!e.repeat) step(1, 'key');
+  } else if(k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp' || k === 'Backspace' || k === 'b' || k === 'B'){
+    e.preventDefault(); if(!e.repeat) step(-1, 'key');
+  }
+});
+/* keep the screen on at the loom */
+var LOCK = null, LOCKING = false;
+function wake(on){
+  try{
+    if(on && S.awake && navigator.wakeLock && document.visibilityState === 'visible'){
+      if(!LOCK && !LOCKING){ LOCKING = true; navigator.wakeLock.request('screen').then(function(l){ LOCKING = false; if(!CUR || !S.awake){ l.release(); return; } LOCK = l; l.addEventListener('release', function(){ LOCK = null; }); }).catch(function(){ LOCKING = false; }); }
+    }
+    else if(!on && LOCK){ LOCK.release(); LOCK = null; }
+  }catch(e){}
+}
+document.addEventListener('visibilitychange', function(){ if(CUR && document.visibilityState === 'visible') wake(true); });
+
+/* ---------- settings ---------- */
+function openSet(){
+  var p = CUR; if(!p) return; var d = p.draft;
+  document.querySelectorAll('input[name=view]').forEach(function(r){ r.checked = r.value === p.view; r.disabled = d.mode === 'lift' || (r.value === 'shaft' && !d.tieup.length); });
+  $('setViewNote').textContent = d.mode === 'lift' ? 'This draft is a lift plan (shafts for each pick), so it shows shafts.' : (!d.tieup.length ? 'This draft has no tie-up, so it can only show treadles.' : 'Shafts to lift is handy on a table loom with levers, or to check the shed.');
+  $('setSideH').textContent = (p.view === 'shaft' ? 'Shaft' : 'Treadle') + ' 1 is on my';
+  $('setTabby').classList.toggle('hide', d.mode !== 'treadle');
+  $('tabbyAdd').classList.toggle('hide', !!d.tabby); $('tabbyTxt').classList.toggle('hide', !!d.tabby); $('tabOff').classList.toggle('hide', !d.tabby); $('tabMsg').textContent = '';
+  $('tabA').value = d.treadles + 1; $('tabB').value = d.treadles + 2;
+  document.querySelectorAll('input[name=side]').forEach(function(r){ r.checked = r.value === p.side; });
+  $('setVoice').checked = !!S.voice; $('setAwake').checked = !!S.awake;
+  $('setShuttle').value = p.shuttle ? (((p.shuttle === 'L') === (p.step % 2 === 0)) ? 'L' : 'R') : '';
+  $('setPpi').value = p.ppi || ''; $('setJump').value = ''; $('setJump').max = d.picks.length; $('setJumpMsg').textContent = '';
+  $('setName').value = p.name; renderBlocks(p.plan); $('blkMsg').textContent = '';
+  try{ $('setDlg').showModal(); }catch(e){ $('setDlg').setAttribute('open', ''); }
+}
+function closeSet(){ var p = CUR; if(p){ var nm = $('setName').value.trim(); if(nm) p.name = nm.slice(0, 80); var v = +$('setPpi').value; p.ppi = v > 0 && v <= 200 ? v : 0; save(); } try{ $('setDlg').close(); }catch(e){ $('setDlg').removeAttribute('open'); } renderWeave();
+  setTimeout(function(){ var a = document.activeElement; if(a && a !== document.body && a.blur) a.blur(); }, 0); }   // focus back on Settings would let a pedal's Space open it again (r1)
+$('wSet').addEventListener('click', openSet);
+$('setClose').addEventListener('click', closeSet);
+$('setDlg').addEventListener('cancel', function(e){ e.preventDefault(); closeSet(); });
+document.querySelectorAll('input[name=view]').forEach(function(r){ r.addEventListener('change', function(){ if(!CUR) return; CUR.view = this.value; if(this.value === 'shaft') trackOnce('view-shafts'); save(); $('setSideH').textContent = (CUR.view === 'shaft' ? 'Shaft' : 'Treadle') + ' 1 is on my'; renderWeave(); }); });
+document.querySelectorAll('input[name=side]').forEach(function(r){ r.addEventListener('change', function(){ if(!CUR) return; CUR.side = this.value; save(); renderWeave(); }); });
+$('setVoice').addEventListener('change', function(){ S.voice = this.checked; save(); if(S.voice){ trackOnce('voice-on'); if(CUR) speak(CUR); } });
+$('setAwake').addEventListener('change', function(){ S.awake = this.checked; save(); if(S.awake) trackOnce('awake-on'); wake(S.awake); });
+$('setShuttle').addEventListener('change', function(){ if(!CUR) return; var v = this.value; CUR.shuttle = v ? ((v === 'L') === (CUR.step % 2 === 0) ? 'L' : 'R') : ''; save(); renderWeave(); });   // they pick this pick's side; stored as the side of the plan's first pick (step 0)
+$('setJumpGo').addEventListener('click', function(){
+  var p = CUR, n = Math.floor(+$('setJump').value); if(!p) return;
+  if(!(n >= 1 && n <= p.draft.picks.length)){ $('setJumpMsg').innerHTML = '<span class="err">Pick 1 to ' + p.draft.picks.length + '.</span>'; return; }
+  var s = TM.stepFor(p.plan, p.step, n);
+  if(s === null){ $('setJumpMsg').innerHTML = '<span class="err">Pick ' + n + ' isn\'t in your weaving plan.</span>'; return; }
+  var was = p.step; p.step = s; keepShuttle(p, was); save(); track('jump'); $('setJumpMsg').textContent = 'Now on pick ' + n + '.'; renderWeave();
+});
+$('setStart').addEventListener('click', function(){ if(!CUR) return; if(CUR.step && !confirm('Go back to pick 1 of the plan? The count of picks woven starts again.')) return; var was = CUR.step; CUR.step = 0; keepShuttle(CUR, was); save(); closeSet(); });
+$('setDel').addEventListener('click', function(){
+  var p = CUR; if(!p || !confirm('Delete ' + p.name + ' and its place?')) return;
+  S.projects = S.projects.filter(function(x){ return x.id !== p.id; }); save(); dropDraft(p.id); try{ $('setDlg').close(); }catch(e){} goHome(false);
+});
+/* the weaving plan */
+function renderBlocks(plan){
+  $('blocks').innerHTML = plan.map(function(b, i){
+    return '<div class="blk" data-i="' + i + '">Picks <input type="number" min="1" data-k="from" value="' + b.from + '" aria-label="From pick"> to <input type="number" min="1" data-k="to" value="' + b.to + '" aria-label="To pick">, ' +
+      '<input type="number" min="1" data-k="times" value="' + (b.times || '') + '" placeholder="∞" aria-label="Times"> times' + (plan.length > 1 ? ' <button type="button" class="btn small ghost" data-rm="' + i + '">Remove</button>' : '') + '</div>';
+  }).join('');
+}
+function readBlocks(){
+  var out = []; document.querySelectorAll('#blocks .blk').forEach(function(el){ var o = {}; el.querySelectorAll('input').forEach(function(inp){ o[inp.getAttribute('data-k')] = inp.value; }); out.push(o); });
+  return out;
+}
+$('blocks').addEventListener('click', function(e){ var b = e.target.closest('[data-rm]'); if(!b) return; var pl = readBlocks(); pl.splice(+b.getAttribute('data-rm'), 1); renderBlocks(pl.length ? pl : [{from:1, to:CUR.draft.picks.length, times:''}]); });
+$('blkAdd').addEventListener('click', function(){
+  if(!isPro()){ proGate('A plan with more than one block'); return; }
+  var pl = readBlocks(), n = CUR.draft.picks.length; if(pl.length >= 30) return;
+  if(pl.length && !(+pl[pl.length - 1].times)) pl[pl.length - 1].times = 1;
+  pl.push({from:1, to:n, times:''}); renderBlocks(pl);
+});
+$('blkSave').addEventListener('click', function(){
+  var p = CUR; if(!p) return; var raw = readBlocks(), n = p.draft.picks.length;
+  if(raw.length > 1 && !isPro()){ proGate('A plan with more than one block'); return; }
+  var bad = raw.some(function(b){ var f = +b.from, t = +b.to; return !(f >= 1 && f <= n && t >= 1 && t <= n && Math.floor(f) === f && Math.floor(t) === t); });
+  if(bad){ $('blkMsg').innerHTML = '<span class="err">Pick numbers go from 1 to ' + n + '.</span>'; return; }
+  var pl = TM.cleanPlan(raw.map(function(b){ return {from:+b.from, to:+b.to, times:+b.times || 0}; }), n);
+  var old = p.step, s = TM.remapStep(p.plan, p.step, pl);   // keeps the block, the repeat and the pick (r1: it used to start the count again)
+  p.plan = pl; p.step = s; keepShuttle(p, old);
+  var L = TM.locate(pl, s);
+  save(); track('plan-set'); renderBlocks(pl);
+  $('blkMsg').textContent = 'Plan set: ' + (TM.planLength(pl) === Infinity ? 'repeats until you stop' : TM.planLength(pl) + ' picks in all') + '. ' + (L.done ? 'This plan is already woven.' : 'You\'re on pick ' + L.pick + ', repeat ' + L.rep + (L.reps ? ' of ' + L.reps : '') + '.'); renderWeave();
+});
+/* tabby */
+$('tabGo').addEventListener('click', function(){
+  var p = CUR; if(!p) return; var a = Math.floor(+$('tabA').value), b = Math.floor(+$('tabB').value);
+  var nd = TM.addTabby(p.draft, a, b);
+  if(!nd){ $('tabMsg').innerHTML = '<span class="err">Two different treadle numbers, 1 to 64.</span>'; return; }
+  var L = TM.locate(p.plan, p.step), old = p.step;
+  p.draft = nd; p.plan = TM.cleanPlan(null, nd.picks.length);
+  p.step = L.done ? 0 : (L.rep - 1) * nd.picks.length + 2 * L.pickIdx; keepShuttle(p, old);
+  saveDraft(p); save(); track('tabby-on'); closeSet(); say('Tabby added: ' + nd.picks.length + ' picks now. The weaving plan is back to the whole draft.');
+});
+$('tabOff').addEventListener('click', function(){
+  var p = CUR; if(!p || !p.draft.tabby) return;
+  var d = JSON.parse(JSON.stringify(p.draft)), L = TM.locate(p.plan, p.step), old = p.step;
+  d.picks = d.picks.filter(function(x, i){ return i % 2 === 0; }); if(d.weftColors.length) d.weftColors = d.weftColors.filter(function(x, i){ return i % 2 === 0; }); d.tabby = null;
+  var c = TM.cleanDraft(d); if(!c) return;
+  p.draft = c; p.plan = TM.cleanPlan(null, c.picks.length);
+  p.step = L.done ? 0 : (L.rep - 1) * c.picks.length + Math.floor(L.pickIdx / 2); keepShuttle(p, old);
+  saveDraft(p); save(); closeSet(); say('Tabby taken out.');
+});
+
+/* ---------- Pro ---------- */
+function renderPro(){
+  var pro = isPro();
+  $('proBuy').classList.toggle('hide', pro);
+  $('proState').innerHTML = pro ? '<p class="note" style="color:#1c1915">Pro is on in this browser. Thank you.' + (PRO.email ? ' (' + esc(PRO.email) + ')' : '') + ' On another device, unlock it there with the same email or code.</p>' : '';
+  $('freeN').textContent = FREE_DRAFTS;
+}
+var gateSeen = {};
+function proGate(why){
+  track('pro-limit');
+  try{ if($('setDlg').open) $('setDlg').close(); }catch(e){}
+  goHome(false);
+  $('proMsg').innerHTML = '<p class="note" style="color:#1c1915">' + esc(why) + ' is part of Pro.' + (why.indexOf('drafts') >= 0 ? ' Or delete a draft you\'ve finished (Settings on the loom screen).' : '') + '</p>';
+  setTimeout(function(){ $('proSec').scrollIntoView({block:'start'}); }, 50);
+}
+function sha256hex(s){
+  return crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(function(buf){
+    return Array.prototype.map.call(new Uint8Array(buf), function(b){ return ('0' + b.toString(16)).slice(-2); }).join('');
+  });
+}
+var unlocking = false;
+function unlock(){
+  var v = $('proKey').value.trim(), msg = $('proMsg');
+  if(unlocking) return;
+  if(!v){ msg.innerHTML = '<span class="err">Type the email you paid with, or your code.</span>'; return; }
+  if(v.indexOf('@') < 0){
+    if(!window.crypto || !crypto.subtle){ msg.innerHTML = '<span class="err">This browser can\'t check codes. Try another browser.</span>'; return; }
+    unlocking = true; msg.textContent = 'Checking…';
+    sha256hex(v.toUpperCase().replace(/[^A-Z0-9]/g, '')).then(function(hx){ return giftAsk(hx).then(function(ok){ return {hx:hx, ok:ok}; }); }).then(function(r){
+      unlocking = false;
+      if(r.ok){ PRO = {gift: r.hx.slice(0, 12)}; lsSet(PROKEY, PRO); track('pro-gift'); track('gift-' + r.hx.slice(0, 8)); msg.textContent = ''; renderPro(); say('Pro unlocked. Enjoy!'); }
+      else { track('code-miss'); msg.innerHTML = '<span class="err">That code didn\'t match. Check the letters, or use the email you paid with.</span>'; }
+    }, function(){ unlocking = false; msg.innerHTML = '<span class="err">Couldn\'t check that code right now. It may be fine: wait a few minutes and try again.</span>'; });
+    return;
+  }
+  unlocking = true; msg.textContent = 'Checking…';
+  fetch(VERIFY_URL, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({app:APP_KEY, email:v})})
+    .then(function(r){ if(!r.ok) throw new Error('http ' + r.status); return r.json(); })
+    .then(function(j){
+      unlocking = false;
+      if(j && j.ok && j.valid){ PRO = {email:v.toLowerCase()}; lsSet(PROKEY, PRO); track('pro-unlocked'); msg.textContent = ''; renderPro(); say('Pro unlocked. Thank you!'); }
+      else if(j && j.ok){ track('pro-notfound'); msg.innerHTML = '<span class="err">No purchase found for that email. Use the email you typed at checkout. Just paid? Wait a minute and try again.</span>'; }
+      else throw new Error('bad reply');
+    }).catch(function(){ unlocking = false; msg.innerHTML = '<span class="err">Couldn\'t reach the checker right now. Check your connection, or wait a few minutes and try again.</span>'; });
+}
+$('btnBuy').addEventListener('click', function(){ trackNow('buy-click'); });
+$('btnUnlock').addEventListener('click', unlock);
+$('proKey').addEventListener('keydown', function(e){ if(e.key === 'Enter') unlock(); });
+window.addEventListener('storage', function(e){
+  if(e.key === PROKEY){ PRO = lsGet(PROKEY, {}) || {}; renderPro(); }
+  if(e.key === KEY){ var st = loadState(); if(st){ var id = CUR && CUR.id; S = st; CUR = id ? find(id) : null; if(id && !CUR) goHome(false); else if(CUR) renderWeave(); else renderList(); } }
+});
+
+/* ---------- files and sharing ---------- */
+function download(name, text, type){
+  var blob = new Blob([text], {type:type}), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+$('btnBackup').addEventListener('click', function(){ track('backup'); download('treadle-mark-backup-' + today() + '.json', JSON.stringify(S), 'application/json'); });
+$('fileIn').addEventListener('change', function(){
+  var f = this.files && this.files[0]; if(!f) return;
+  var rd = new FileReader();
+  rd.onload = function(){
+    var st = null; try{ st = cleanState(JSON.parse(rd.result)); }catch(e){}
+    if(!st){ say('That file isn\'t a Treadle Mark backup.'); return; }
+    var mine = st.projects.filter(function(p){ return !p.sample; }).length;
+    if(!isPro() && mine > FREE_DRAFTS){ proGate('A backup with more than ' + FREE_DRAFTS + ' drafts'); return; }
+    if(S.projects.length && !confirm('Replace the ' + S.projects.length + ' drafts here with the ' + st.projects.length + ' in the backup?')) return;
+    S.projects.forEach(function(p){ dropDraft(p.id); });
+    S = st; S.projects.forEach(saveDraft); save(); track('restore'); renderList(); say('Backup loaded.');
+  };
+  rd.readAsText(f); this.value = '';
+});
+function copyText(text, okMsg){
+  function fallback(){ var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.top = '-200px'; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); say(okMsg); }catch(e){ say('Copy failed. The link is ' + text); } document.body.removeChild(ta); }
+  try{ if(navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(text).then(function(){ say(okMsg); }, fallback); } else fallback(); }catch(e){ fallback(); }
+}
+$('btnShare').addEventListener('click', function(){ copyText(shareLink(), 'Link copied. Paste it into a message or email.'); track('share-copy'); });
+
+/* ---------- start ---------- */
+if(!lsSet('tm.probe', 1)){ SAVE_OK = false; $('noSave').classList.remove('hide'); }
+renderList(); renderPro();
+/* pro-view only once someone is really here (r1 code #2: a renderer on a big screen saw the Pro box without anyone scrolling) */
+try{ var seenPro = false, proIn = false;
+  var proSeen = function(){ if(proIn && HUMAN && !seenPro && !isPro()){ seenPro = true; track('pro-view'); } };
+  new IntersectionObserver(function(es){ es.forEach(function(x){ proIn = x.isIntersecting; proSeen(); }); }).observe($('proSec'));
+  onHuman.push(function(){ setTimeout(proSeen, 0); });
+}catch(e){}
+if(/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) $('iosNote').classList.remove('hide');
+if(GC_CODE){ var gs = document.createElement('script'); gs.async = true; gs.src = '//gc.zgo.at/count.js'; gs.setAttribute('data-goatcounter', 'https://' + GC_CODE + '.goatcounter.com/count'); if(SELFTEST) gs.setAttribute('data-goatcounter-settings', '{"no_onload": true}'); document.head.appendChild(gs); }
+(function(){
+  var q = new URLSearchParams(location.search);
+  var via = (q.get('via') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20), af = (q.get('a') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+  if(VIA_EV) fireVia();
+  if(af) track('aff-' + af);
+  if(q.get('bought') === '1'){ track('bought-return'); if(!isPro()) setTimeout(function(){ $('proSec').scrollIntoView(); $('proKey').focus(); $('proMsg').innerHTML = '<p class="note" style="color:#1c1915">Thanks for buying. Type the email you paid with and press Unlock Pro.</p>'; }, 400); }
+  if(via.indexOf('selftest') === 0 && q.get('fire') === 'all') ALL_EVENTS.forEach(function(n){ track(n); });   // live check only
+  if(location.hash === '#weave') try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+})();
+/* ---------- paid pass-on links (11-30; the same block as the other tools) ---------- */
+(function(P, OWN, RE, HOME, PRICE){
+  var K = P + '.paid', MINE = P + '.pown', D60 = 60 * 864e5, tier = PRICE.replace('$', ''), m = null, now = null, table = null;
+  function get(k){ var s = null; try{ s = localStorage.getItem(k); return JSON.parse(s); }catch(e){ return s; } }
+  function set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+  function mine(x){ return [].concat(get(OWN), get(MINE)).indexOf(x) >= 0; }
+  function src(){ var r = now || get(K); return r && Date.now() - r.t < D60 && !mine(r.v) ? r.v : ''; }
+  function aff(){ var s = get(P + '.aff'); return s && (typeof s !== 'object' || (s.a && Date.now() - s.t < D60)); }
+  try{ m = RE.exec((new URLSearchParams(location.search).get('via') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20)); }catch(e){}
+  if(m && m[2]){ if(!mine(m[1])) set(K, now = {v: m[1], t: Date.now()}); }
+  else if(m){
+    if(!mine(m[1])) set(MINE, [m[1]].concat(get(MINE) || []).slice(0, 20));
+    try{ if((get(K) || {}).v === m[1]) localStorage.removeItem(K); }catch(e){}
+  }
+  if(src()) try{
+    var ac = new AbortController(); setTimeout(function(){ ac.abort(); }, 3000);
+    fetch('https://samsbench.com/data/paid.json', {signal: ac.signal}).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ table = j; }).catch(function(){});
+  }catch(e){}
+  function swap(e){ try{
+    var a = e.button !== 2 && e.target.closest('a'), x = src(), r, was;
+    if(!a || a.href !== HOME || !x || !table || aff() || !(r = table[x][tier]) || Number(String(r.price).replace('$', '')) !== Number(tier)) return;
+    if(typeof r.url !== 'string' || !/^https:\/\/whop\.com\/checkout\/ch_[A-Za-z0-9]+\/?$/.test(r.url)) return;
+    was = a.getAttribute('href'); a.href = r.url;
+    setTimeout(function(){ if(a.href === r.url) a.setAttribute('href', was); }, 0);
+  }catch(err){} }
+  ['click', 'auxclick'].forEach(function(t){ document.addEventListener(t, swap, true); });
+})('tm', 'tm.vias', /^(tm[a-z0-9]{3}|tmb\d{4})(-s)?$/, CHECKOUT_HOME, PRICE);
+window.TMS = {events:ALL_EVENTS, funnel:FUNNEL_EV, state:function(){ return S; }, pending:function(){ return QUEUE.length + (SENDING ? 1 : 0); }, queue:QUEUE, shareLink:shareLink, src:SRC};   // for tests
+})();
+</script>
+</body>
+</html>
