@@ -686,6 +686,31 @@ function trackNow(name){
 var HUMAN = false, onHuman = [];
 ['pointerdown', 'keydown', 'scroll', 'touchstart', 'wheel'].forEach(function(t){ window.addEventListener(t, function(){ if(HUMAN) return; HUMAN = true; onHuman.splice(0).forEach(function(f){ f(); }); }, {capture: true, passive: true}); });
 function started(){ trackEver('tool-start'); }
+/* ---------- unified funnel events (12-06, marketing/FUNNEL_STANDARD.md; added on top, the events above are unchanged) ----------
+   u-start / u-result / u-export / u-wall / u-return / u-size-<tier>, each at most once per tab, each also sent as <event>.mail (this tab came
+   in on a letter's ?via= code, pass-on -s codes too) or <event>.web. Self-tests (?via=selftest*) send only <event>.selftest*, like track().
+   Here: u-size counts the visitor's own drafts the way the free line does (own(): not the sample, a typed treadling once stepped on);
+   u-result = an own draft (.wif or typed) read and opened on the loom; u-export = a backup file saved with own drafts in it. */
+var U_TIERS = ['1', '2', '3-5', '6-10', '11-20', '21-50', '51+'], U_DONE = {};
+var U_EV = ['u-start', 'u-result', 'u-export', 'u-wall', 'u-return'].concat(U_TIERS.map(function(t){ return 'u-size-' + t; }));
+var U_MAIL = (function(){ try{ return OWN_RE.test(sessionStorage.getItem('tm.src') || ''); }catch(e){ return false; } })();   // this tab, not the 60-day source
+function uTrack(name){
+  if(U_DONE[name]) return; U_DONE[name] = 1;
+  try{
+    if(SELFTEST){ track(name); return; }
+    track(name); track(name + '.' + (U_MAIL ? 'mail' : 'web'));
+  }catch(e){}
+}
+function uTier(n){ return n >= 51 ? 6 : n >= 21 ? 5 : n >= 11 ? 4 : n >= 6 ? 3 : n >= 3 ? 2 : n >= 2 ? 1 : n >= 1 ? 0 : -1; }
+function uSize(n){   // every tier from the last one sent in this browser up to this one, once each (so u-size-X counts browsers that ever reached X)
+  var t = uTier(n), had = lsGet('tm.u.size', -1); if(typeof had !== 'number') had = -1;
+  for(var i = had + 1; i <= t; i++) uTrack('u-size-' + U_TIERS[i]);
+  if(t > had) lsSet('tm.u.size', t);
+}
+function uDay(){ return new Date().toISOString().slice(0, 10); }
+function uSaved(){ if(!lsGet('tm.u.day', '')) lsSet('tm.u.day', uDay()); }   // the day their own data was first saved, for u-return
+function uMineAny(){ return S.projects.some(function(p){ return !p.sample; }); }
+function uSizeNow(){ var n = own().length; if(n) uSize(n); return n; }
 
 /* ---------- state ---------- */
 function lsGet(k, d){ try{ var t = localStorage.getItem(k); return t ? JSON.parse(t) : d; }catch(e){ return d; } }
@@ -762,6 +787,7 @@ function addProject(d, name, extra){
 function readWif(file){
   started();
   if(!file) return;
+  uTrack('u-start');   // 12-06 unified funnel: their own file
   if(file.size > 3e6){ track('wif-bad'); $('openMsg').innerHTML = '<p class="err">That file is too big to be a weaving draft.</p>'; return; }
   var rd = new FileReader();
   rd.onload = function(){
@@ -773,7 +799,7 @@ function readWif(file){
     var nm = (r.draft.title || file.name.replace(/\.(wif|txt)$/i, '')).slice(0, 80);
     var before = S.projects.length;
     var p = addProject(r.draft, nm);
-    if(p && S.projects.length > before){ track('wif-loaded'); track('own-draft'); }
+    if(p && S.projects.length > before){ track('wif-loaded'); track('own-draft'); uSaved(); uTrack('u-result'); uSizeNow(); }
   };
   rd.onerror = function(){ $('openMsg').innerHTML = '<p class="err">Couldn\'t read that file. Try saving it again from your weaving program.</p>'; };
   rd.readAsArrayBuffer(file);
@@ -811,7 +837,7 @@ function typedPreview(){
 }
 $('wayType').addEventListener('click', function(){ started(); $('typeSec').classList.remove('hide'); $('tText').focus(); $('typeSec').scrollIntoView({block:'start'}); });
 $('tCancel').addEventListener('click', function(){ $('typeSec').classList.add('hide'); });
-$('tText').addEventListener('input', typedPreview);
+$('tText').addEventListener('input', function(){ typedPreview(); if($('tText').value.trim()) uTrack('u-start'); });
 document.querySelectorAll('input[name=kind]').forEach(function(r){ r.addEventListener('change', function(){ syncKind(); typedPreview(); }); });
 $('tCount').addEventListener('input', typedPreview); $('tRev').addEventListener('change', typedPreview);
 $('tGo').addEventListener('click', function(){
@@ -819,7 +845,7 @@ $('tGo').addEventListener('click', function(){
   if(!r){ track('typed-bad'); if(!$('tText').value.trim()) $('tPrev').innerHTML = '<span class="err">Type the treadling first, like 1 2 3 4 3 2.</span>'; return; }
   var before = S.projects.length;
   var p = addProject(r.draft, $('tName').value.trim() || 'Typed treadling, ' + new Date().toLocaleDateString('en-US', {month:'short', day:'numeric'}));
-  if(p && S.projects.length > before){ track('typed-draft'); track('own-draft'); $('tText').value = ''; $('tName').value = ''; $('tPrev').textContent = ''; $('typeSec').classList.add('hide'); }
+  if(p && S.projects.length > before){ track('typed-draft'); track('own-draft'); uSaved(); uTrack('u-result'); uSizeNow(); $('tText').value = ''; $('tName').value = ''; $('tPrev').textContent = ''; $('typeSec').classList.add('hide'); }
 });
 
 /* ---------- draft list ---------- */
@@ -986,7 +1012,7 @@ function step(delta, how){
     SESS[p.id] = Math.max(SESS[p.id] || 0, p.step - SESS0[p.id]);
     if(SESS[p.id] >= 12) trackEver('picks-12');   // 12 picks further on than where this visit started, not 12 presses (r1 code #10)
     if(p.lastT && Date.now() - p.lastT >= 6 * 3600e3) trackEver('resumed');   // back at the loom after 6+ hours (r1 code #7: not midnight)
-    p.lastDay = today(); p.lastT = Date.now();
+    p.lastDay = today(); p.lastT = Date.now(); uSizeNow();   // 12-06: a typed treadling counts once stepped on
     var L2 = TM.locate(p.plan, p.step);
     if(!L2.done && L2.within === 0 && p.step > 0) trackEver('repeat-done');
     if(L2.done) trackEver('plan-done');
@@ -1143,7 +1169,7 @@ function renderPro(){
 }
 var gateSeen = {};
 function proGate(why){
-  track('pro-limit');
+  track('pro-limit'); uTrack('u-wall');
   try{ if($('setDlg').open) $('setDlg').close(); }catch(e){}
   goHome(false);
   $('proMsg').innerHTML = '<p class="note" style="color:#1c1915">' + esc(why) + ' is part of Pro.' + (why.indexOf('drafts') >= 0 ? ' Or delete a draft you\'ve finished (Settings on the loom screen).' : '') + '</p>';
@@ -1198,7 +1224,7 @@ function download(name, text, type){
   a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
   setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
-$('btnBackup').addEventListener('click', function(){ track('backup'); download('treadle-mark-backup-' + today() + '.json', JSON.stringify(S), 'application/json'); });
+$('btnBackup').addEventListener('click', function(){ track('backup'); if(uMineAny()) uTrack('u-export'); download('treadle-mark-backup-' + today() + '.json', JSON.stringify(S), 'application/json'); });
 $('fileIn').addEventListener('change', function(){
   var f = this.files && this.files[0]; if(!f) return;
   var rd = new FileReader();
@@ -1211,7 +1237,7 @@ $('fileIn').addEventListener('change', function(){
     var okAll = st.projects.every(function(p){ return lsSet(DKEY + p.id, p.draft) || !STORAGE_WORKS; });   // new drafts first; the old ones go only once the new list is saved (r2 M2)
     if(!okAll){ var keepIds = S.projects.map(function(p){ return p.id; }); st.projects.forEach(function(p){ if(keepIds.indexOf(p.id) < 0) dropDraft(p.id); }); S.projects.forEach(function(p){ lsSet(DKEY + p.id, p.draft); }); say('This browser is out of room for that backup. Nothing was changed.'); return; }
     var old = S.projects.map(function(p){ return p.id; }), newIds = st.projects.map(function(p){ return p.id; });
-    S = st; DRAFT_BAD = false; save(); old.forEach(function(id){ if(newIds.indexOf(id) < 0) dropDraft(id); }); track('restore'); renderList(); say('Backup loaded.');
+    S = st; DRAFT_BAD = false; save(); old.forEach(function(id){ if(newIds.indexOf(id) < 0) dropDraft(id); }); track('restore'); if(uMineAny()){ uTrack('u-start'); uSaved(); uSizeNow(); } renderList(); say('Backup loaded.');
   };
   rd.readAsText(f); this.value = '';
 });
@@ -1224,6 +1250,8 @@ $('btnShare').addEventListener('click', function(){ copyText(shareLink(), 'Link 
 /* ---------- start ---------- */
 if(!STORAGE_WORKS){ SAVE_OK = false; showSave(); }
 renderList(); renderPro();
+/* 12-06 unified funnel: a browser that already holds their own drafts saved on an earlier day (or before these events existed) is a return */
+try{ if(uMineAny()){ uSizeNow(); var uD = lsGet('tm.u.day', ''); if(!uD){ uD = '0000-before-1206'; lsSet('tm.u.day', uD); } if(uD < uDay()) uTrack('u-return'); } }catch(e){}
 /* pro-view only once someone is really here (r1 code #2: a renderer on a big screen saw the Pro box without anyone scrolling) */
 try{ var seenPro = false, proIn = false;
   var proSeen = function(){ if(proIn && HUMAN && !seenPro && !isPro()){ seenPro = true; track('pro-view'); } };
@@ -1238,7 +1266,7 @@ if(GC_CODE){ var gs = document.createElement('script'); gs.async = true; gs.src 
   if(VIA_EV) fireVia();
   if(af) track('aff-' + af);
   if(q.get('bought') === '1'){ track('bought-return'); if(!isPro()) setTimeout(function(){ $('proSec').scrollIntoView(); $('proKey').focus(); $('proMsg').innerHTML = '<p class="note" style="color:#1c1915">Thanks for buying. Type the email you paid with and press Unlock Pro.</p>'; }, 400); }
-  if(via.indexOf('selftest') === 0 && q.get('fire') === 'all') ALL_EVENTS.forEach(function(n){ track(n); });   // live check only
+  if(via.indexOf('selftest') === 0 && q.get('fire') === 'all'){ ALL_EVENTS.forEach(function(n){ track(n); }); U_EV.forEach(function(n){ uTrack(n); }); }   // live check only (U_EV: 12-06 unified funnel)
   if(location.hash === '#weave') try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
 })();
 /* ---------- paid pass-on links (11-30; the same block as the other tools) ---------- */
