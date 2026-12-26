@@ -112,8 +112,6 @@ label.opt{display:inline-flex;gap:6px;align-items:center;margin-right:16px;min-h
   #proSec .btn.ghost{background:transparent;color:#f3ece0;border-color:#f3ece0}
   #proSec .btn.ghost:hover:not(:disabled){background:rgba(243,236,224,.16);color:#f3ece0}
   #proSec input{background:#fffcf5;color:#1c1915;border-color:#8a7556}
-  #proSec input::placeholder{color:#524a3d;opacity:1}
-  #proSec .err{color:#ffb4a3}
 }
 footer{border-top:1.5px solid var(--line);padding:18px 0 40px;font-size:15px}
 
@@ -716,6 +714,7 @@ var ONCE = {}, QUEUE = [], SENDING = false, GC_READY = 0, WAITS = 0;
 function track(name){
   try{
     if(!GC_CODE) return;
+    if(QUEUE.length >= 200) QUEUE.shift();
     if(SELFTEST){ QUEUE.push(name.indexOf('via-') === 0 ? name : name + '.' + SRC); drain(); return; }
     if(SRC && FUNNEL_EV[name]) QUEUE.push(name + '.' + SRC);
     QUEUE.push(name); drain();
@@ -744,8 +743,9 @@ function trackNow(name){
   }catch(e){}
 }
 /* someone is really here (a mail scanner that renders the page never presses, scrolls or touches anything) */
-var HUMAN = false, onHuman = [];
-['pointerdown', 'keydown', 'scroll', 'touchstart', 'wheel'].forEach(function(t){ window.addEventListener(t, function(){ if(HUMAN) return; HUMAN = true; onHuman.splice(0).forEach(function(f){ f(); }); }, {capture: true, passive: true}); });
+var HUMAN = false, onHuman = [], HUMAN_EV = ['pointerdown', 'keydown', 'scroll', 'touchstart', 'wheel'];
+function markHuman(){ if(HUMAN) return; HUMAN = true; HUMAN_EV.forEach(function(t){ window.removeEventListener(t, markHuman, true); }); onHuman.splice(0).forEach(function(f){ f(); }); }
+HUMAN_EV.forEach(function(t){ window.addEventListener(t, markHuman, {capture: true, passive: true}); });
 function started(){ trackEver('tool-start'); }
 /* ---------- unified funnel events (12-06, marketing/FUNNEL_STANDARD.md; added on top, the events above are unchanged) ----------
    u-start / u-result / u-export / u-wall / u-return / u-size-<tier>, each at most once per tab, each also sent as <event>.mail (this tab came
@@ -768,7 +768,7 @@ function uSize(n){   // every tier from the last one sent in this browser up to 
   for(var i = had + 1; i <= t; i++) uTrack('u-size-' + U_TIERS[i]);
   if(t > had) lsSet('tm.u.size', t);
 }
-function uDay(){ return new Date().toISOString().slice(0, 10); }
+function uDay(){ return today(); }
 function uSaved(){ if(!lsGet('tm.u.day', '')) lsSet('tm.u.day', uDay()); }   // the day their own data was first saved, for u-return
 function uMineAny(){ return S.projects.some(function(p){ return !p.sample; }); }
 function uSizeNow(){ var n = own().length; if(n) uSize(n); return n; }
@@ -822,7 +822,7 @@ function recheckPro(){
     .then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
       if(!j || !j.ok) return;
       if(j.valid){ PRO.checked = Date.now(); lsSet(PROKEY, PRO); }
-      else { PRO = {}; try{ localStorage.removeItem(PROKEY); }catch(e){} track('pro-lapsed'); renderPro(); }
+      else { PRO = {}; try{ localStorage.removeItem(PROKEY); }catch(e){} track('pro-lapsed'); renderPro(); renderList(); }
     }).catch(function(){}); }catch(e){}
 }
 var SAVE_OK = true, STORAGE_WORKS = lsSet('tm.probe', 1);   // false: private mode / blocked (the page still works, nothing is kept)
@@ -960,7 +960,7 @@ function renderList(){
 }
 $('draftList').addEventListener('click', function(e){
   var rm = e.target.closest('[data-rmsample]');
-  if(rm){ var id = rm.getAttribute('data-rmsample'); S.projects = S.projects.filter(function(x){ return x.id !== id; }); save(); dropDraft(id); renderList(); say('Sample removed. Open a .wif file or type a treadling.'); return; }
+  if(rm){ var id = rm.getAttribute('data-rmsample'); S.projects = S.projects.filter(function(x){ return x.id !== id; }); delete SESS[id]; delete SESS0[id]; save(); dropDraft(id); renderList(); say('Sample removed. Open a .wif file or type a treadling.'); return; }
   var b = e.target.closest('[data-open]'); if(b){ started(); openWeave(b.getAttribute('data-open')); }
 });
 
@@ -968,7 +968,7 @@ $('draftList').addEventListener('click', function(e){
 var CUR = null, SESS = {};   // SESS[id] = picks stepped this visit
 function openWeave(id){
   var p = find(id); if(!p) return;
-  CUR = p; p.touched = Date.now(); save();
+  CUR = p; lastTap = {}; p.touched = Date.now(); save();
   $('home').classList.add('hide'); $('weave').classList.remove('hide');
   if($('skipLink')) $('skipLink').setAttribute('href', '#weaveMain');
   if(location.hash !== '#weave') try{ history.pushState({w:id}, '', '#weave'); }catch(e){}
@@ -977,6 +977,7 @@ function openWeave(id){
 function goHome(fromPop){
   CUR = null; wake(false);
   $('weave').classList.add('hide'); $('home').classList.remove('hide');
+  $('wWhole').open = false; $('wSeq').innerHTML = ''; $('wBoard').innerHTML = ''; $('wNexts').innerHTML = '';
   if($('skipLink')) $('skipLink').setAttribute('href', '#homeMain');
   if(!fromPop && location.hash === '#weave') try{ history.back(); }catch(e){}
   renderList(); renderPro();
@@ -986,7 +987,7 @@ $('wHome').addEventListener('click', function(){ goHome(false); });
 $('wDoneHome').addEventListener('click', function(){ goHome(false); });
 $('wClearSample').addEventListener('click', function(){
   if(!CUR || !CUR.sample) return;
-  var id = CUR.id; S.projects = S.projects.filter(function(x){ return x.id !== id; }); save(); dropDraft(id); goHome(false); say('Sample cleared. Open your .wif file or type a treadling.');
+  var id = CUR.id; S.projects = S.projects.filter(function(x){ return x.id !== id; }); delete SESS[id]; delete SESS0[id]; save(); dropDraft(id); goHome(false); say('Sample cleared. Open your .wif file or type a treadling.');
 });
 
 function shown(p, idx){   // what the board shows on a pick: treadles, or shafts up
@@ -1008,6 +1009,7 @@ function renderWeave(){
     $('wPickWord').textContent = 'Done'; $('wPick').textContent = ''; $('wOf').textContent = '';
     $('wWhere').textContent = p.step + ' picks woven' + inch;
     $('wDoneTxt').textContent = 'You wove all ' + p.step + ' picks of the plan. Back once with the Back button if the last pick isn\'t in yet.';
+    if($('wWhole').open) renderSeq();
     drawCloth(p, d.picks.length - 1); return;
   }
   $('wPickWord').textContent = 'Pick'; $('wPick').textContent = L.pick; $('wOf').textContent = 'of ' + d.picks.length;
@@ -1158,7 +1160,7 @@ function openSet(){
   $('setName').value = p.name; renderBlocks(p.plan); $('blkMsg').textContent = '';
   try{ $('setDlg').showModal(); }catch(e){ $('setDlg').setAttribute('open', ''); }
 }
-function closeSet(){ var p = CUR; if(p){ var nm = $('setName').value.trim(); if(nm) p.name = nm.slice(0, 80); var v = +$('setPpi').value; p.ppi = v > 0 && v <= 200 ? v : 0; save(); } try{ $('setDlg').close(); }catch(e){ $('setDlg').removeAttribute('open'); } renderWeave();
+function closeSet(){ var p = CUR; if(p){ var nm = $('setName').value.trim(); if(nm) p.name = nm.slice(0, 80); var v = +$('setPpi').value; p.ppi = v > 0 && v <= 200 ? v : 0; save(); } try{ $('setDlg').close(); }catch(e){ $('setDlg').removeAttribute('open'); } $('blocks').innerHTML = ''; renderWeave();
   setTimeout(function(){ var a = document.activeElement; if(a && a !== document.body && a.blur) a.blur(); }, 0); }   // focus back on Settings would let a pedal's Space open it again (r1)
 $('wSet').addEventListener('click', openSet);
 $('setClose').addEventListener('click', closeSet);
@@ -1179,7 +1181,7 @@ $('setJump').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.p
 $('setStart').addEventListener('click', function(){ if(!CUR) return; if(CUR.step && !confirm('Go back to pick 1 of the plan? The count of picks woven starts again.')) return; var was = CUR.step; CUR.step = 0; keepShuttle(CUR, was); save(); closeSet(); });
 $('setDel').addEventListener('click', function(){
   var p = CUR; if(!p || !confirm('Delete ' + p.name + ' and its place?')) return;
-  S.projects = S.projects.filter(function(x){ return x.id !== p.id; }); save(); dropDraft(p.id); try{ $('setDlg').close(); }catch(e){} goHome(false);
+  S.projects = S.projects.filter(function(x){ return x.id !== p.id; }); delete SESS[p.id]; delete SESS0[p.id]; save(); dropDraft(p.id); try{ $('setDlg').close(); }catch(e){} $('blocks').innerHTML = ''; goHome(false);
 });
 /* the weaving plan */
 function renderBlocks(plan){
@@ -1262,7 +1264,6 @@ function renderPro(){
   $('proState').innerHTML = pro ? '<p class="note" style="color:#1c1915">Pro is on in this browser. Thank you.' + (PRO.email ? ' (' + esc(PRO.email) + ')' : '') + ' On another device, unlock it there with the same email or code.</p>' : '';
   $('freeN').textContent = FREE_DRAFTS;
 }
-var gateSeen = {};
 function proGate(why){
   track('pro-limit'); uTrack('u-wall');
   try{ if($('setDlg').open) $('setDlg').close(); }catch(e){}
@@ -1285,7 +1286,7 @@ function unlock(){
     unlocking = true; msg.textContent = 'Checking…';
     sha256hex(v.toUpperCase().replace(/[^A-Z0-9]/g, '')).then(function(hx){ return giftAsk(hx).then(function(ok){ return {hx:hx, ok:ok}; }); }).then(function(r){
       unlocking = false;
-      if(r.ok){ PRO = {gift: r.hx.slice(0, 12)}; lsSet(PROKEY, PRO); track('pro-gift'); track('gift-' + r.hx.slice(0, 8)); msg.textContent = ''; renderPro(); say('Pro unlocked. Enjoy!'); }
+      if(r.ok){ PRO = {gift: r.hx.slice(0, 12)}; lsSet(PROKEY, PRO); track('pro-gift'); track('gift-' + r.hx.slice(0, 8)); msg.textContent = ''; renderPro(); renderList(); say('Pro unlocked. Enjoy!'); }
       else { track('code-miss'); msg.innerHTML = '<span class="err">That code didn\'t match. Check the letters, or use the email you paid with.</span>'; }
     }, function(){ unlocking = false; msg.innerHTML = '<span class="err">Couldn\'t check that code right now. It may be fine: wait a few minutes and try again.</span>'; });
     return;
@@ -1295,7 +1296,7 @@ function unlock(){
     .then(function(r){ if(!r.ok) throw new Error('http ' + r.status); return r.json(); })
     .then(function(j){
       unlocking = false;
-      if(j && j.ok && j.valid){ PRO = {email:v.toLowerCase(), checked:Date.now()}; lsSet(PROKEY, PRO); track('pro-unlocked'); msg.textContent = ''; renderPro(); say('Pro unlocked. Thank you!'); }
+      if(j && j.ok && j.valid){ PRO = {email:v.toLowerCase(), checked:Date.now()}; lsSet(PROKEY, PRO); track('pro-unlocked'); msg.textContent = ''; renderPro(); renderList(); say('Pro unlocked. Thank you!'); }
       else if(j && j.ok){ track('pro-notfound'); msg.innerHTML = '<span class="err">No purchase found for that email. Use the email you typed at checkout. Just paid? Wait a minute and try again.</span>'; }
       else throw new Error('bad reply');
     }).catch(function(){ unlocking = false; msg.innerHTML = '<span class="err">Couldn\'t reach the checker right now. Check your connection, or wait a few minutes and try again.</span>'; });
@@ -1307,7 +1308,7 @@ $('btnBuy').addEventListener('click', function(){
 $('btnUnlock').addEventListener('click', unlock);
 $('proKey').addEventListener('keydown', function(e){ if(e.key === 'Enter') unlock(); });
 window.addEventListener('storage', function(e){
-  if(e.key === PROKEY){ PRO = lsGet(PROKEY, {}) || {}; renderPro(); }
+  if(e.key === PROKEY){ PRO = lsGet(PROKEY, {}) || {}; renderPro(); renderList(); }
   if(e.key === KEY){ var st = loadState(); if(st){ var id = CUR && CUR.id; S = st; CUR = id ? find(id) : null; if(id && !CUR) goHome(false); else if(CUR) renderWeave(); else renderList(); } }
 });
 
@@ -1351,7 +1352,7 @@ function printTreadlingSheet(p){
   $('printSheet').innerHTML = h;
   closeSet();
   document.body.classList.add('printing-sheet');
-  var done = function(){ document.body.classList.remove('printing-sheet'); window.removeEventListener('afterprint', done); };
+  var ran = false, done = function(){ if(ran) return; ran = true; document.body.classList.remove('printing-sheet'); $('printSheet').innerHTML = ''; window.removeEventListener('afterprint', done); };
   window.addEventListener('afterprint', done);
   if(!p.sample) uTrack('u-export');
   setTimeout(function(){ window.print(); setTimeout(done, 1500); }, 50);
@@ -1371,8 +1372,9 @@ $('fileIn').addEventListener('change', function(){
     var okAll = st.projects.every(function(p){ return lsSet(DKEY + p.id, p.draft) || !STORAGE_WORKS; });   // new drafts first; the old ones go only once the new list is saved (r2 M2)
     if(!okAll){ var keepIds = S.projects.map(function(p){ return p.id; }); st.projects.forEach(function(p){ if(keepIds.indexOf(p.id) < 0) dropDraft(p.id); }); S.projects.forEach(function(p){ lsSet(DKEY + p.id, p.draft); }); say('This browser is out of room for that backup. Nothing was changed.'); return; }
     var old = S.projects.map(function(p){ return p.id; }), newIds = st.projects.map(function(p){ return p.id; });
-    S = st; DRAFT_BAD = false; save(); old.forEach(function(id){ if(newIds.indexOf(id) < 0) dropDraft(id); }); track('restore'); if(uMineAny()){ uTrack('u-start'); uSaved(); uSizeNow(); } renderList(); say('Backup loaded.');
+    S = st; DRAFT_BAD = false; save(); old.forEach(function(id){ if(newIds.indexOf(id) < 0){ dropDraft(id); delete SESS[id]; delete SESS0[id]; } }); track('restore'); if(uMineAny()){ uTrack('u-start'); uSaved(); uSizeNow(); } renderList(); say('Backup loaded.');
   };
+  rd.onerror = function(){ say('Couldn\'t read that backup file.'); };
   rd.readAsText(f); this.value = '';
 });
 function copyText(text, okMsg){
@@ -1387,9 +1389,10 @@ renderList(); renderPro(); recheckPro();
 /* 12-06 unified funnel: a browser that already holds their own drafts saved on an earlier day (or before these events existed) is a return */
 try{ if(uMineAny()){ uSizeNow(); var uD = lsGet('tm.u.day', ''); if(!uD){ uD = '0000-before-1206'; lsSet('tm.u.day', uD); } if(uD < uDay()) uTrack('u-return'); } }catch(e){}
 /* pro-view only once someone is really here (r1 code #2: a renderer on a big screen saw the Pro box without anyone scrolling) */
-try{ var seenPro = false, proIn = false;
-  var proSeen = function(){ if(proIn && HUMAN && !seenPro && !isPro()){ seenPro = true; track('pro-view'); } };
-  new IntersectionObserver(function(es){ es.forEach(function(x){ proIn = x.isIntersecting; proSeen(); }); }).observe($('proSec'));
+if(!isPro()) try{ var seenPro = false, proIn = false, proObs = null;
+  var proSeen = function(){ if(proIn && HUMAN && !seenPro && !isPro()){ seenPro = true; track('pro-view'); if(proObs){ proObs.disconnect(); proObs = null; } } };
+  proObs = new IntersectionObserver(function(es){ es.forEach(function(x){ proIn = x.isIntersecting; proSeen(); }); });
+  proObs.observe($('proSec'));
   onHuman.push(function(){ setTimeout(proSeen, 0); });
 }catch(e){}
 if(/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) $('iosNote').classList.remove('hide');
@@ -1423,7 +1426,7 @@ if(GC_CODE){ var gs = document.createElement('script'); gs.async = true; gs.src 
   }catch(e){}
   function swap(e){ try{
     var a = e.button !== 2 && e.target.closest('a'), x = src(), r, was;
-    if(!a || a.href !== HOME || !x || !table || aff() || !(r = table[x][tier]) || Number(String(r.price).replace('$', '')) !== Number(tier)) return;
+    if(!a || a.href !== HOME || !x || !table || aff() || !(table[x] && (r = table[x][tier])) || Number(String(r.price).replace('$', '')) !== Number(tier)) return;
     if(typeof r.url !== 'string' || !/^https:\/\/whop\.com\/checkout\/ch_[A-Za-z0-9]+\/?$/.test(r.url)) return;
     was = a.getAttribute('href'); a.href = r.url;
     setTimeout(function(){ if(a.href === r.url) a.setAttribute('href', was); }, 0);
