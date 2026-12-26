@@ -13,6 +13,7 @@
 <meta property="og:url" content="https://samsbench.com/treadle-mark/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f2ece0">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 6' shape-rendering='crispEdges'%3E%3Crect width='6' height='6' fill='%23c9b28d'/%3E%3Cpath fill='%23233f78' d='M0 0h1v1H0zM1 1h1v1H1zM2 2h1v1H2zM3 3h1v1H3zM4 4h1v1H4zM5 5h1v1H5zM1 0h1v1H1zM2 1h1v1H2zM3 2h1v1H3zM4 3h1v1H4zM5 4h1v1H5zM0 5h1v1H0zM3 0h1v1H3zM4 1h1v1H4zM5 2h1v1H5zM0 3h1v1H0zM1 4h1v1H1zM2 5h1v1H2zM4 0h1v1H4zM5 1h1v1H5zM0 2h1v1H0zM1 3h1v1H1zM2 4h1v1H2zM3 5h1v1H3z'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&display=swap" rel="stylesheet">
 <style>
@@ -66,6 +67,11 @@ section{margin:0 0 30px}
 .dcard canvas{width:56px;height:56px;border-radius:6px;border:1px solid var(--line);image-rendering:pixelated}
 .dcard h3{overflow-wrap:anywhere}
 .dcard .where{font-size:15px}
+.dcard .dacts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--indigo2);color:var(--indigo);margin-left:6px;vertical-align:1px}
+.listMeta{font-size:15px;margin:0 0 10px}
+.sampleBar{background:#ffe9a3;color:#1c1915;padding:8px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:15px;font-weight:600;border-bottom:1.5px solid var(--line)}
+.sampleBar .btn{background:#1c1915;border-color:#1c1915;color:#fffcf5}
 
 /* typing a treadling */
 textarea{width:100%;min-height:110px;border:1.5px solid var(--wood2);border-radius:8px;padding:10px;background:var(--card);font:17px/1.5 ui-monospace,Menlo,Consolas,monospace}
@@ -83,6 +89,15 @@ label.opt{display:inline-flex;gap:6px;align-items:center;margin-right:16px;min-h
 #proSec .btn.ghost{background:transparent;color:var(--paper);border-color:var(--paper)}
 #proSec input{background:var(--paper);color:var(--ink)}
 #proSec .err{color:#ffb4a3}
+@media (prefers-color-scheme: dark){
+  #proSec{background:#221f18;color:#f3ece0;border:2px solid #8a7556}
+  #proSec h2{color:#f3ece0}
+  #proSec a{color:#ffe9a3}
+  #proSec .btn{background:#ffe9a3;color:#1c1915;border-color:#ffe9a3}
+  #proSec .btn.ghost{background:transparent;color:#f3ece0;border-color:#f3ece0}
+  #proSec input{background:#fffcf5;color:#1c1915;border-color:#8a7556}
+  #proSec .err{color:#ffb4a3}
+}
 footer{border-top:1.5px solid var(--line);padding:18px 0 40px;font-size:15px}
 
 /* ---------- the loom screen ---------- */
@@ -149,6 +164,21 @@ dialog::backdrop{background:rgba(20,16,10,.55)}
   .board.lots .tr.on{font-size:12px}
 }
 @media (prefers-reduced-motion: reduce){ .tr{transition:none} }
+#printSheet{display:none}
+@media print{
+  body{background:#fff;color:#000}
+  body.printing-sheet > *:not(#printSheet){display:none!important}
+  body.printing-sheet #printSheet{display:block;padding:10mm;font:13px/1.4 var(--body);color:#000}
+  #printSheet h1{font:800 22px/1.15 var(--disp);margin:0 0 4px;max-width:none}
+  #printSheet .pmeta{font-size:12px;margin:0 0 10px;color:#333}
+  #printSheet table{border-collapse:collapse;width:100%;margin:8px 0 14px;font-size:12px}
+  #printSheet th,#printSheet td{border:1px solid #888;padding:3px 6px;text-align:left}
+  #printSheet th{background:#eee}
+  #printSheet .pgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+  #printSheet .pcell{border:1px solid #999;padding:3px 5px;font:600 12px/1.2 ui-monospace,Menlo,Consolas,monospace;break-inside:avoid}
+  #printSheet .pcell b{font-weight:800;margin-right:4px}
+  body:not(.printing-sheet) .wctl,body:not(.printing-sheet) .keys,body:not(.printing-sheet) #proSec,body:not(.printing-sheet) footer,body:not(.printing-sheet) .wbar button,body:not(.printing-sheet) #sampleBar,body:not(.printing-sheet) #toast{display:none!important}
+}
 </style>
 </head>
 <body>
@@ -188,6 +218,7 @@ dialog::backdrop{background:rgba(20,16,10,.55)}
     <div class="row" style="margin-top:12px">
       <input type="text" id="tName" placeholder="Name, like Rosepath runner" maxlength="80" style="flex:1 1 220px" aria-label="Name for this draft">
       <button type="button" class="btn" id="tGo">Start weaving</button>
+      <button type="button" class="btn small ghost" id="tFillEx">Fill example</button>
       <button type="button" class="btn ghost" id="tCancel">Cancel</button>
     </div>
   </div>
@@ -195,22 +226,23 @@ dialog::backdrop{background:rgba(20,16,10,.55)}
 
 <section id="draftSec" class="hide">
   <h2>Your drafts</h2>
+  <p class="listMeta hide" id="draftMeta"></p>
   <div class="drafts" id="draftList"></div>
 </section>
 
 <section id="proSec">
   <h2>Treadle Mark Pro · first month free, then <span class="pp">$3</span> a month</h2>
-  <p style="margin:0">Free keeps the place in <b id="freeN">2</b> drafts at a time. Pro is for a loom that's always busy:</p>
+  <p style="margin:0"><b>Free:</b> keeps your place in <b id="freeN">2</b> drafts at a time, with .wif upload, typed treadlings, cloth preview, tabby, voice and pedal support. <b>Pro</b> unlocks:</p>
   <ul>
-    <li>Keep your place in as many drafts as you like: the towels on the big loom, the sampler on the table loom, next month's project.</li>
-    <li>Weaving plans with several blocks: border 1–12 once, the body 13–36 eight times, the border again. It counts each repeat for you and stops you at the end.</li>
+    <li><b>Unlimited saved drafts:</b> the towels on the big loom, the sampler on the table loom, next month's project.</li>
+    <li><b>Multi-block weaving plans:</b> border 1–12 once, the body 13–36 eight times, the border again. It counts each repeat for you and stops you at the end.</li>
   </ul>
   <div id="proState"></div>
   <div id="proBuy">
-    <div class="row"><a class="btn" id="btnBuy" href="https://whop.com/checkout/ch_dFEzzNnZysTFEy4/" rel="noopener">Try Pro free for a month</a><span>Then <span class="pp">$3</span> a month. Cancel any time; cancel in the first month and you pay nothing.</span></div>
-    <p style="margin:8px 0 12px;font-size:15px">Secure checkout by Whop, a payment company. Card, Apple Pay or PayPal.</p>
+    <div class="row"><a class="btn" id="btnBuy" href="https://whop.com/checkout/ch_dFEzzNnZysTFEy4/" target="_blank" rel="noopener noreferrer">Try Pro free for a month</a><span>Then <span class="pp">$3</span> a month. Cancel any time; cancel in the first month and you pay nothing.</span></div>
+    <p style="margin:8px 0 12px;font-size:15px">Secure checkout by Whop. Card, Apple Pay or PayPal. 30-day refund guarantee.</p>
     <label for="proKey"><b>Got a code from a guild, newsletter or teacher? Type it here. Already have Pro? Enter the email you used at checkout.</b></label>
-    <div class="row" style="margin-top:6px"><input type="email" id="proKey" placeholder="you@example.com or code" style="flex:1 1 220px"><button type="button" class="btn ghost" id="btnUnlock">Unlock Pro</button></div>
+    <div class="row" style="margin-top:6px"><input type="text" autocomplete="email" id="proKey" placeholder="you@example.com or code" style="flex:1 1 220px"><button type="button" class="btn ghost" id="btnUnlock">Unlock Pro</button></div>
     <div id="proMsg" style="margin-top:6px" role="status"></div>
   </div>
 </section>
@@ -225,7 +257,7 @@ dialog::backdrop{background:rgba(20,16,10,.55)}
     <div class="row"><button type="button" class="btn small ghost" id="btnBackup">Save a backup file</button><label class="btn small ghost" for="fileIn" style="cursor:pointer">Load a backup</label><input type="file" id="fileIn" accept=".json,application/json" class="hide"></div>
     <span>Drafts and places are kept in this browser. Nothing is uploaded.</span>
   </div>
-  <p style="margin:14px 0 0">Treadle Mark is a small tool from <a href="https://samsbench.com/">samsbench.com</a>. It reads WIF files from any weaving program (WeaveIt, Fiberworks, iWeaveIt, WeavePoint, Pixeloom, Handweaving.net and others). Check the first repeat against your printed draft.</p>
+  <p style="margin:14px 0 0">Treadle Mark is made by Sam's Bench · <a href="https://samsbench.com/">All tools at samsbench.com</a>. It reads WIF files from any weaving program (WeaveIt, Fiberworks, iWeaveIt, WeavePoint, Pixeloom, Handweaving.net and others). Check the first repeat against your printed draft.</p>
   <p class="sb-contact" style="margin:10px 0 0;font-size:14px">Questions or refunds: <a href="mailto:sam@samsbench.com">sam@samsbench.com</a> · <a href="https://samsbench.com/privacy/">Privacy</a> · <a href="https://samsbench.com/terms/">Terms</a> · <a href="https://samsbench.com/refund/">Refunds (30 days)</a></p>
   <p id="noSave" class="err hide">This browser isn't saving. Private browsing does this, or the browser's storage is full. Save a backup file, and open the page in a normal window.</p>
   <p id="iosNote" class="hide" style="margin:10px 0 0">On iPhone and iPad, Safari clears a site's saved data after 7 days without a visit. Add this page to your Home Screen (Share → Add to Home Screen), or save a backup file now and then.</p>
@@ -239,6 +271,7 @@ dialog::backdrop{background:rgba(20,16,10,.55)}
     <span class="name" id="wName"></span>
     <button type="button" class="btn small ghost" id="wSet">Settings</button>
   </div>
+  <div class="sampleBar hide" id="sampleBar"><span>Sample draft (4-shaft point twill) — step through to test, or open your own draft anytime.</span><button type="button" class="btn small" id="wClearSample">Clear sample &amp; start mine</button></div>
   <p id="wNoSave" class="err hide" style="margin:8px 16px 0">This browser isn't saving your place. Private browsing does this, or the browser's storage is full: save a backup file from the drafts page.</p>
   <div class="wbody">
     <div>
@@ -309,9 +342,11 @@ dialog::backdrop{background:rgba(20,16,10,.55)}
   <div class="set">
     <h3>This draft</h3>
     <div class="row"><input type="text" id="setName" maxlength="80" style="flex:1 1 200px" aria-label="Draft name"><button type="button" class="btn small ghost" id="setStart">Back to pick 1</button><button type="button" class="btn small ghost" id="setDel">Delete draft</button></div>
+    <div class="row" style="margin-top:8px"><button type="button" class="btn small ghost" id="setPrint">Print treadling sheet</button><button type="button" class="btn small ghost" id="setCsv">Export CSV</button></div>
   </div>
 </div>
 </dialog>
+<div id="printSheet"></div>
 <div id="toast" role="status"></div>
 
 <script>
@@ -849,6 +884,7 @@ function typedPreview(){
 }
 $('wayType').addEventListener('click', function(){ started(); $('typeSec').classList.remove('hide'); $('tText').focus(); $('typeSec').scrollIntoView({block:'start'}); });
 $('tCancel').addEventListener('click', function(){ $('typeSec').classList.add('hide'); });
+$('tFillEx').addEventListener('click', function(){ $('tText').value = '(1 2 3 4 3 2)x4'; if(!$('tName').value.trim()) $('tName').value = '4-shaft twill sample'; typedPreview(); $('tText').focus(); });
 $('tText').addEventListener('input', function(){ typedPreview(); if($('tText').value.trim()) uTrack('u-start'); });
 document.querySelectorAll('input[name=kind]').forEach(function(r){ r.addEventListener('change', function(){ syncKind(); typedPreview(); }); });
 $('tCount').addEventListener('input', typedPreview); $('tRev').addEventListener('change', typedPreview);
@@ -883,13 +919,23 @@ function whereTxt(p){
 function renderList(){
   var list = S.projects.slice().sort(function(a, b){ return b.touched - a.touched; });
   $('draftSec').classList.toggle('hide', !list.length);
+  var ownN = own().length, meta = $('draftMeta');
+  if(!list.length){ meta.classList.add('hide'); }
+  else if(isPro()){ meta.classList.remove('hide'); meta.innerHTML = '<b>Pro active</b> · unlimited saved drafts.'; }
+  else if(ownN >= FREE_DRAFTS){ meta.classList.remove('hide'); meta.innerHTML = '<b>' + ownN + ' of ' + FREE_DRAFTS + ' free drafts saved</b> · <a href="#proSec">Upgrade to Pro</a> for unlimited drafts &amp; multi-block plans.'; }
+  else if(ownN > 0){ meta.classList.remove('hide'); meta.textContent = ownN + ' of ' + FREE_DRAFTS + ' free drafts saved (samples don\'t count toward the limit).'; }
+  else { meta.classList.add('hide'); }
   $('draftList').innerHTML = list.map(function(p){
-    return '<div class="dcard"><canvas data-th="' + p.id + '" width="28" height="28" aria-hidden="true"></canvas><div><h3>' + esc(p.name) + '</h3><div class="where">' + esc(whereTxt(p)) + '</div></div>' +
-      '<button type="button" class="btn small" data-open="' + p.id + '">' + (p.step ? 'Carry on' : 'Start') + '</button></div>';
+    return '<div class="dcard"><canvas data-th="' + p.id + '" width="28" height="28" aria-hidden="true"></canvas><div><h3>' + esc(p.name) + (p.sample ? '<span class="badge">Sample</span>' : '') + '</h3><div class="where">' + esc(whereTxt(p)) + '</div></div>' +
+      '<div class="dacts">' + (p.sample ? '<button type="button" class="btn small ghost" data-rmsample="' + p.id + '">Remove</button>' : '') + '<button type="button" class="btn small" data-open="' + p.id + '">' + (p.step ? 'Carry on' : 'Start') + '</button></div></div>';
   }).join('');
   list.forEach(function(p){ var c = document.querySelector('canvas[data-th="' + p.id + '"]'); if(c) thumb(c, p.draft); });
 }
-$('draftList').addEventListener('click', function(e){ var b = e.target.closest('[data-open]'); if(b){ started(); openWeave(b.getAttribute('data-open')); } });
+$('draftList').addEventListener('click', function(e){
+  var rm = e.target.closest('[data-rmsample]');
+  if(rm){ var id = rm.getAttribute('data-rmsample'); S.projects = S.projects.filter(function(x){ return x.id !== id; }); save(); dropDraft(id); renderList(); say('Sample removed. Open a .wif file or type a treadling.'); return; }
+  var b = e.target.closest('[data-open]'); if(b){ started(); openWeave(b.getAttribute('data-open')); }
+});
 
 /* ---------- the loom screen ---------- */
 var CUR = null, SESS = {};   // SESS[id] = picks stepped this visit
@@ -909,16 +955,21 @@ function goHome(fromPop){
 window.addEventListener('popstate', function(){ if(CUR && location.hash !== '#weave') goHome(true); });
 $('wHome').addEventListener('click', function(){ goHome(false); });
 $('wDoneHome').addEventListener('click', function(){ goHome(false); });
+$('wClearSample').addEventListener('click', function(){
+  if(!CUR || !CUR.sample) return;
+  var id = CUR.id; S.projects = S.projects.filter(function(x){ return x.id !== id; }); save(); dropDraft(id); goHome(false); say('Sample cleared. Open your .wif file or type a treadling.');
+});
 
 function shown(p, idx){   // what the board shows on a pick: treadles, or shafts up
   var d = p.draft;
-  if(p.view === 'shaft'){ var up = TM.shaftsUp(d, idx); return {list: up || [], n: d.shafts, word: 'Shaft', up: true}; }
+  if(p.view === 'shaft'){ var up = TM.shaftsUp(d, idx); return {list: up, n: d.shafts, word: 'Shaft', up: true}; }
   return {list: d.picks[idx] || [], n: d.treadles, word: 'Treadle', up: false};
 }
 function renderWeave(){
   var p = CUR; if(!p) return;
   var d = p.draft, L = TM.locate(p.plan, p.step);
   $('wName').textContent = p.name;
+  $('sampleBar').classList.toggle('hide', !p.sample);
   $('wDone').classList.toggle('hide', !L.done);
   ['wBoard', 'wSay', 'wExtra', 'wNexts'].forEach(function(k){ $(k).classList.toggle('hide', L.done); });
   $('wNext').disabled = !!L.done;
@@ -938,7 +989,7 @@ function renderWeave(){
   for(var i = 1; i <= n; i++) order.push(i);
   if(p.side === 'right') order.reverse();
   b.className = 'board' + (n > 10 ? ' many' : '') + (n > 18 ? ' lots' : '');
-  b.innerHTML = order.map(function(t){ return '<div class="tr' + (sh.list.indexOf(t) >= 0 ? ' on' : '') + '">' + t + '</div>'; }).join('');
+  b.innerHTML = order.map(function(t){ return '<div class="tr' + (sh.list && sh.list.indexOf(t) >= 0 ? ' on' : '') + '">' + t + '</div>'; }).join('');
   if(sh.up && sh.list === null){ $('wSay').textContent = 'No tie-up in this draft'; }
   else if(!sh.list.length) $('wSay').textContent = sh.up ? 'No shafts up (empty pick in the draft)' : 'No treadle (empty pick in the draft)';
   else $('wSay').textContent = (sh.up ? 'Lift ' : '') + (sh.list.length === 1 ? sh.word + ' ' : sh.word + 's ') + sh.list.join(' + ');
@@ -1123,6 +1174,8 @@ $('blkSave').addEventListener('click', function(){
   if(raw.length > 1 && !isPro()){ proGate('A plan with more than one block'); return; }
   var bad = raw.some(function(b){ var f = +b.from, t = +b.to; return !(f >= 1 && f <= n && t >= 1 && t <= n && Math.floor(f) === f && Math.floor(t) === t); });
   if(bad){ $('blkMsg').innerHTML = '<span class="err">Pick numbers go from 1 to ' + n + '.</span>'; return; }
+  var badTimes = raw.some(function(b){ var s = String(b.times || '').trim(); if(!s) return false; var k = +s; return !(k >= 1 && k <= 999 && Math.floor(k) === k); });
+  if(badTimes){ $('blkMsg').innerHTML = '<span class="err">Repeat counts must be whole numbers from 1 to 999 (or blank on the last block to keep repeating).</span>'; return; }
   var pl = TM.cleanPlan(raw.map(function(b){ return {from:+b.from, to:+b.to, times:+b.times || 0}; }), n);
   var old = p.step, s = TM.remapStep(p.plan, p.step, pl);   // keeps the block, the repeat and the pick (r1: it used to start the count again)
   p.plan = pl; p.step = s; keepShuttle(p, old);
@@ -1217,11 +1270,9 @@ function unlock(){
       else throw new Error('bad reply');
     }).catch(function(){ unlocking = false; msg.innerHTML = '<span class="err">Couldn\'t reach the checker right now. Check your connection, or wait a few minutes and try again.</span>'; });
 }
-$('btnBuy').addEventListener('click', function(e){
-  if(GC_CODE && !SELFTEST && !(window.goatcounter && window.goatcounter.count) && !e.ctrlKey && !e.metaKey && !e.shiftKey){   // counter not loaded yet: queue it and leave a moment later
-    var go = this.href; e.preventDefault(); track('buy-click'); setTimeout(function(){ location.href = go; }, 1500); return;
-  }
-  trackNow('buy-click');
+$('btnBuy').addEventListener('click', function(){
+  if(window.goatcounter && window.goatcounter.count) trackNow('buy-click');
+  else track('buy-click');
 });
 $('btnUnlock').addEventListener('click', unlock);
 $('proKey').addEventListener('keydown', function(e){ if(e.key === 'Enter') unlock(); });
@@ -1236,6 +1287,47 @@ function download(name, text, type){
   a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
   setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
+function csvCell(v){ var s = String(v == null ? '' : v); if(/^[ \t]*[=+\-@]|^[\t\r]/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+function exportDraftCsv(p){
+  if(!p) return;
+  var d = p.draft, rows = [['pick', d.mode === 'lift' ? 'shafts' : 'treadles', 'shafts_up', 'weft_color']];
+  for(var i = 0; i < d.picks.length; i++){
+    var up = TM.shaftsUp(d, i);
+    rows.push([i + 1, TM.label(d, d.picks[i]), up ? up.join(' + ') : '', d.weftColors[i] || '']);
+  }
+  var slug = (p.name || 'draft').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'draft';
+  download(slug + '-treadling.csv', '\uFEFF' + rows.map(function(r){ return r.map(csvCell).join(','); }).join('\r\n') + '\r\n', 'text/csv');
+  if(!p.sample) uTrack('u-export');
+  say('Treadling CSV downloaded.');
+}
+function printTreadlingSheet(p){
+  if(!p) return;
+  var d = p.draft, L = TM.locate(p.plan, p.step);
+  var meta = [d.picks.length + ' picks', d.mode === 'lift' ? d.shafts + ' shafts (lift plan)' : (d.treadles + ' treadles' + (d.shafts ? ', ' + d.shafts + ' shafts' : '')), d.rising ? 'rising shed' : 'sinking shed'];
+  if(!L.done) meta.push('currently on pick ' + L.pick + ' (' + p.step + ' picks woven)');
+  var h = '<h1>' + esc(p.name) + '</h1><p class="pmeta">' + esc(meta.join(' · ')) + '</p>';
+  if(p.plan.length > 1 || p.plan[0].times){
+    h += '<p class="pmeta"><b>Weaving plan:</b> ' + p.plan.map(function(b, i){ return 'Block ' + (i + 1) + ': picks ' + b.from + '–' + b.to + ' × ' + (b.times || '∞'); }).join(' · ') + '</p>';
+  }
+  if(d.mode === 'treadle' && d.tieup.length){
+    h += '<table><thead><tr><th>Treadle</th><th>Shafts tied</th></tr></thead><tbody>' + d.tieup.map(function(t, i){ return '<tr><td>' + (i + 1) + '</td><td>' + esc(t.length ? t.join(', ') : '—') + '</td></tr>'; }).join('') + '</tbody></table>';
+  }
+  h += '<div class="pgrid">';
+  for(var i = 0; i < d.picks.length; i++){
+    var sh = shown(p, i);
+    h += '<div class="pcell"><b>#' + (i + 1) + '</b>' + esc(sh.list && sh.list.length ? sh.list.join('+') : '—') + '</div>';
+  }
+  h += '</div>';
+  $('printSheet').innerHTML = h;
+  closeSet();
+  document.body.classList.add('printing-sheet');
+  var done = function(){ document.body.classList.remove('printing-sheet'); window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  if(!p.sample) uTrack('u-export');
+  setTimeout(function(){ window.print(); setTimeout(done, 1500); }, 50);
+}
+$('setCsv').addEventListener('click', function(){ exportDraftCsv(CUR); });
+$('setPrint').addEventListener('click', function(){ printTreadlingSheet(CUR); });
 $('btnBackup').addEventListener('click', function(){ track('backup'); if(uMineAny()) uTrack('u-export'); download('treadle-mark-backup-' + today() + '.json', JSON.stringify(S), 'application/json'); });
 $('fileIn').addEventListener('change', function(){
   var f = this.files && this.files[0]; if(!f) return;
