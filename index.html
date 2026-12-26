@@ -100,6 +100,7 @@ label.opt{display:inline-flex;gap:6px;align-items:center;margin-right:16px;min-h
 #proSec ul{margin:8px 0 14px;padding-left:20px}
 #proSec .btn{background:var(--hi);color:#1c1915;border-color:var(--hi)}
 #proSec .btn.ghost{background:transparent;color:var(--paper);border-color:var(--paper)}
+#proSec .btn.ghost:hover:not(:disabled){background:rgba(242,236,224,.16);color:var(--paper)}
 #proSec input{background:var(--paper);color:var(--ink)}
 #proSec input::placeholder{color:#524a3d;opacity:1}
 #proSec .err{color:#ffb4a3}
@@ -109,6 +110,7 @@ label.opt{display:inline-flex;gap:6px;align-items:center;margin-right:16px;min-h
   #proSec a{color:#ffe9a3}
   #proSec .btn{background:#ffe9a3;color:#1c1915;border-color:#ffe9a3}
   #proSec .btn.ghost{background:transparent;color:#f3ece0;border-color:#f3ece0}
+  #proSec .btn.ghost:hover:not(:disabled){background:rgba(243,236,224,.16);color:#f3ece0}
   #proSec input{background:#fffcf5;color:#1c1915;border-color:#8a7556}
   #proSec input::placeholder{color:#524a3d;opacity:1}
   #proSec .err{color:#ffb4a3}
@@ -152,6 +154,7 @@ footer{border-top:1.5px solid var(--line);padding:18px 0 40px;font-size:15px}
 .wctl .btn{min-height:68px;font-size:20px;border-radius:14px}
 #wNext{background:var(--indigo);border-color:var(--indigo);color:#fff}
 @media (prefers-color-scheme: dark){ #wNext{color:#0f1420} }
+#wNext:disabled{background:var(--line);border-color:var(--line);color:var(--ink);cursor:default}
 .done{background:var(--card);border:2px solid var(--green);border-radius:var(--r);padding:18px;margin-top:10px}
 .keys{font-size:15px;margin:10px 0 0}
 kbd{border:1.5px solid var(--wood2);border-bottom-width:3px;border-radius:5px;padding:0 5px;font:600 14px/1.5 var(--body);background:var(--card)}
@@ -183,6 +186,7 @@ dialog::backdrop{background:rgba(20,16,10,.55)}
 @media (prefers-reduced-motion: reduce){ .tr{transition:none} }
 #printSheet{display:none}
 @media print{
+  :root{--paper:#fff;--card:#fff;--ink:#000;--line:#999;--wood:#ccc;--wood2:#888;--indigo:#233f78;--indigo2:#eee;--madder:#a8341f;--madderbg:#f8e3dc;--green:#1d6a45}
   body{background:#fff;color:#000}
   body.printing-sheet > *:not(#printSheet){display:none!important}
   body.printing-sheet #printSheet{display:block;padding:10mm;font:13px/1.4 var(--body);color:#000}
@@ -1171,6 +1175,7 @@ $('setJumpGo').addEventListener('click', function(){
   if(s === null){ $('setJumpMsg').innerHTML = '<span class="err">Pick ' + n + ' isn\'t in your weaving plan.</span>'; return; }
   var was = p.step; p.step = s; keepShuttle(p, was); save(); track('jump'); $('setJumpMsg').textContent = 'Now on pick ' + n + '.'; renderWeave();
 });
+$('setJump').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); $('setJumpGo').click(); } });
 $('setStart').addEventListener('click', function(){ if(!CUR) return; if(CUR.step && !confirm('Go back to pick 1 of the plan? The count of picks woven starts again.')) return; var was = CUR.step; CUR.step = 0; keepShuttle(CUR, was); save(); closeSet(); });
 $('setDel').addEventListener('click', function(){
   var p = CUR; if(!p || !confirm('Delete ' + p.name + ' and its place?')) return;
@@ -1309,7 +1314,7 @@ window.addEventListener('storage', function(e){
 /* ---------- files and sharing ---------- */
 function download(name, text, type){
   var blob = new Blob([text], {type:type}), a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  a.href = URL.createObjectURL(blob); a.download = name; a.hidden = true; a.tabIndex = -1; a.setAttribute('aria-hidden', 'true'); document.body.appendChild(a); a.click();
   setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
 function csvCell(v){ var s = String(v == null ? '' : v); if(/^[ \t]*[=+\-@]|^[\t\r]/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
