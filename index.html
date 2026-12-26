@@ -33,17 +33,26 @@ body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--body)
 a{color:var(--indigo)}
 button,input,select,textarea{font:inherit;color:inherit}
 .hide{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip{position:absolute;left:-9999px;top:8px;z-index:100;background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;font-weight:700;text-decoration:none}
+.skip:focus{left:12px}
 .wrap{max-width:1060px;margin:0 auto;padding:0 16px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 4px}
-.brand{display:flex;align-items:center;gap:10px;font:800 21px/1 var(--disp);color:var(--ink);text-decoration:none}
+.brand{display:flex;align-items:center;gap:10px;font:800 21px/1 var(--disp);color:var(--ink);text-decoration:none;min-height:44px}
+#topPro{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:4px 16px;border:2px solid var(--indigo);border-radius:999px;font-weight:700;text-decoration:none;transition:background .15s,color .15s}
+#topPro:hover{background:var(--indigo);color:#fff}
+@media (prefers-color-scheme: dark){ #topPro:hover{color:#0f1420} }
 h1{font:800 clamp(32px,6vw,60px)/1.02 var(--disp);letter-spacing:-.02em;margin:26px 0 14px;max-width:15ch}
 h2{font:800 26px/1.15 var(--disp);margin:0 0 10px}
 h3{font:700 18px/1.25 var(--body);margin:0}
 .lede{font-size:19px;max-width:58ch;margin:0 0 20px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:9px 18px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--paper);font-weight:700;cursor:pointer;text-decoration:none;line-height:1.2}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:9px 18px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--paper);font-weight:700;cursor:pointer;text-decoration:none;line-height:1.2;transition:opacity .15s,background .15s,transform .08s}
+.btn:hover:not(:disabled){opacity:.9}
+.btn:active:not(:disabled){transform:translateY(1px)}
 .btn.ghost{background:transparent;color:var(--ink)}
-.btn.small{min-height:38px;padding:6px 12px;font-size:15px}
+.btn.ghost:hover:not(:disabled){background:var(--indigo2);opacity:1}
+.btn.small{min-height:44px;padding:7px 14px;font-size:15px}
 .btn:disabled{cursor:default;opacity:1;background:var(--line);border-color:var(--line);color:var(--ink)}
 :focus-visible{outline:3px solid var(--indigo);outline-offset:2px}
 section{margin:0 0 30px}
@@ -53,10 +62,12 @@ section{margin:0 0 30px}
 
 /* hero: the three ways in */
 .ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 12px}
-.way{display:flex;flex-direction:column;gap:6px;align-items:flex-start;text-align:left;background:var(--card);border:2px solid var(--ink);border-radius:var(--r);padding:16px;cursor:pointer;min-height:120px}
+.way{display:flex;flex-direction:column;gap:6px;align-items:flex-start;text-align:left;background:var(--card);border:2px solid var(--ink);border-radius:var(--r);padding:16px;cursor:pointer;min-height:120px;transition:transform .12s,box-shadow .12s}
+.way:hover{transform:translateY(-2px);box-shadow:0 4px 0 var(--wood)}
 .way b{font:800 21px/1.15 var(--disp)}
 .way span{font-size:15px}
 .way.main{background:var(--indigo);border-color:var(--indigo);color:#fff}
+.way.main:hover{box-shadow:0 4px 0 var(--wood2)}
 @media (prefers-color-scheme: dark){ .way.main{color:#0f1420} }
 .drop{outline:3px dashed var(--indigo);outline-offset:6px;border-radius:var(--r)}
 .works{font-size:15px;margin:6px 0 0}
@@ -74,11 +85,13 @@ section{margin:0 0 30px}
 .sampleBar .btn{background:#1c1915;border-color:#1c1915;color:#fffcf5}
 
 /* typing a treadling */
-textarea{width:100%;min-height:110px;border:1.5px solid var(--wood2);border-radius:8px;padding:10px;background:var(--card);font:17px/1.5 ui-monospace,Menlo,Consolas,monospace}
-input[type=text],input[type=email],input[type=number]{border:1.5px solid var(--wood2);border-radius:8px;padding:9px 10px;background:var(--card);min-height:44px}
+textarea{width:100%;min-height:110px;border:1.5px solid var(--wood2);border-radius:8px;padding:10px;background:var(--card);color:var(--ink);font:17px/1.5 ui-monospace,Menlo,Consolas,monospace}
+input[type=text],input[type=email],input[type=number],select{border:1.5px solid var(--wood2);border-radius:8px;padding:9px 10px;background:var(--card);color:var(--ink);min-height:44px}
+input::placeholder,textarea::placeholder{color:#5a5244;opacity:1}
+@media (prefers-color-scheme: dark){ input::placeholder,textarea::placeholder{color:#b8ad99;opacity:1} }
 .preview{font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;margin:8px 0 0}
 fieldset{border:0;padding:0;margin:10px 0}
-label.opt{display:inline-flex;gap:6px;align-items:center;margin-right:16px;min-height:36px}
+label.opt{display:inline-flex;gap:6px;align-items:center;margin-right:16px;min-height:44px}
 
 /* Pro */
 #proSec{background:var(--ink);color:var(--paper);border-radius:var(--r);padding:22px}
@@ -88,6 +101,7 @@ label.opt{display:inline-flex;gap:6px;align-items:center;margin-right:16px;min-h
 #proSec .btn{background:var(--hi);color:#1c1915;border-color:var(--hi)}
 #proSec .btn.ghost{background:transparent;color:var(--paper);border-color:var(--paper)}
 #proSec input{background:var(--paper);color:var(--ink)}
+#proSec input::placeholder{color:#524a3d;opacity:1}
 #proSec .err{color:#ffb4a3}
 @media (prefers-color-scheme: dark){
   #proSec{background:#221f18;color:#f3ece0;border:2px solid #8a7556}
@@ -96,6 +110,7 @@ label.opt{display:inline-flex;gap:6px;align-items:center;margin-right:16px;min-h
   #proSec .btn{background:#ffe9a3;color:#1c1915;border-color:#ffe9a3}
   #proSec .btn.ghost{background:transparent;color:#f3ece0;border-color:#f3ece0}
   #proSec input{background:#fffcf5;color:#1c1915;border-color:#8a7556}
+  #proSec input::placeholder{color:#524a3d;opacity:1}
   #proSec .err{color:#ffb4a3}
 }
 footer{border-top:1.5px solid var(--line);padding:18px 0 40px;font-size:15px}
@@ -103,7 +118,8 @@ footer{border-top:1.5px solid var(--line);padding:18px 0 40px;font-size:15px}
 /* ---------- the loom screen ---------- */
 #weave{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 .wbar{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1.5px solid var(--line)}
-.wbar .name{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wbar .name{flex:1;min-width:0;font:700 17px/1.3 var(--body);margin:0;max-width:none;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wmain{flex:1;display:flex;flex-direction:column}
 .wbody{flex:1;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;padding:16px;max-width:1200px;width:100%;margin:0 auto;align-content:start}
 .where{font-size:16px}
 .picknum{font:800 clamp(30px,5vw,54px)/1 var(--disp);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
@@ -118,11 +134,12 @@ footer{border-top:1.5px solid var(--line);padding:18px 0 40px;font-size:15px}
 .say{font:800 clamp(40px,7.5vw,84px)/1.02 var(--disp);letter-spacing:-.02em;margin:4px 0 6px;min-height:1em}
 .change{display:inline-block;background:var(--madderbg);color:var(--madder);border:2px solid var(--madder);border-radius:8px;padding:2px 10px;font-weight:800}
 .whole{margin:14px 0 0}
-.whole summary{cursor:pointer;font-weight:700;min-height:36px}
-.seq{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 0;max-height:260px;overflow:auto;padding:2px}
-.seq button{border:1.5px solid var(--line);background:var(--card);border-radius:6px;padding:2px 6px;font-size:14px;cursor:pointer;min-width:44px}
+.whole summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.seq{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0;max-height:260px;overflow:auto;padding:2px}
+.seq button{border:1.5px solid var(--line);background:var(--card);border-radius:6px;padding:4px 8px;font-size:14px;cursor:pointer;min-width:44px;min-height:44px}
 .seq button i{font-style:normal;font-size:11px;display:block}
 .seq button.cur{background:var(--indigo);border-color:var(--indigo);color:#fff}
+@media (prefers-color-scheme: dark){ .seq button.cur{color:#0f1420} }
 .extra{font-size:17px;margin:0 0 6px}
 .chip{display:inline-block;width:22px;height:22px;border-radius:50%;border:2px solid var(--ink);vertical-align:-5px;margin-right:6px}
 .nexts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;padding:0;list-style:none}
@@ -182,13 +199,15 @@ dialog::backdrop{background:rgba(20,16,10,.55)}
 </style>
 </head>
 <body>
+<a class="skip" href="#homeMain" id="skipLink">Skip to main content</a>
 <div id="home">
 <div class="wrap">
 <header class="top">
   <a class="brand" href="./"><svg width="30" height="30" viewBox="0 0 6 6" aria-hidden="true" shape-rendering="crispEdges"><rect width="6" height="6" fill="#c9b28d"/><path fill="#233f78" d="M0 0h1v1H0zM1 1h1v1H1zM2 2h1v1H2zM3 3h1v1H3zM4 4h1v1H4zM5 5h1v1H5zM1 0h1v1H1zM2 1h1v1H2zM3 2h1v1H3zM4 3h1v1H4zM5 4h1v1H5zM0 5h1v1H0zM3 0h1v1H3zM4 1h1v1H4zM5 2h1v1H5zM0 3h1v1H0zM1 4h1v1H1zM2 5h1v1H2zM4 0h1v1H4zM5 1h1v1H5zM0 2h1v1H0zM1 3h1v1H1zM2 4h1v1H2zM3 5h1v1H3z"/></svg>Treadle Mark</a>
-  <a href="#proSec" id="topPro" style="font-weight:700">Pro</a>
+  <a href="#proSec" id="topPro">Pro</a>
 </header>
 
+<main id="homeMain">
 <section id="hero">
   <h1>Never lose your place in the treadling.</h1>
   <p class="lede">Open your draft and step through it one pick at a time. The treadles to press come up in big type. Move on with a tap, a key, or a Bluetooth pedal. Every draft remembers the pick you stopped on, so the phone call, the dinner bell, the week away don't cost you the pattern.</p>
@@ -198,7 +217,7 @@ dialog::backdrop{background:rgba(20,16,10,.55)}
     <button type="button" class="way" id="waySample"><b>Try a sample</b><span>A 4-shaft point twill, to see how it works.</span></button>
   </div>
   <input type="file" id="wifIn" accept=".wif,.WIF,.txt,text/plain" class="hide">
-  <div id="openMsg" role="status"></div>
+  <div id="openMsg" role="status" aria-live="polite"></div>
   <p class="works">Works in any browser: Windows, Mac, Chromebook, Android, iPad. Nothing to install, no account. Your drafts stay on this device.</p>
 </section>
 
@@ -206,7 +225,7 @@ dialog::backdrop{background:rgba(20,16,10,.55)}
   <div class="panel">
     <h2>Type a treadling</h2>
     <p style="margin:0 0 10px">One number per pick, in weaving order. Two treadles at once: <b>1+3</b>. A run that repeats: <b>(1 2 3 4)x3</b>.</p>
-    <fieldset><legend class="hide">The numbers are</legend>
+    <fieldset><legend class="sr-only">The numbers are</legend>
       <label class="opt"><input type="radio" name="kind" value="treadle" checked> Treadles (floor loom)</label>
       <label class="opt"><input type="radio" name="kind" value="lift"> Shafts to lift (table loom, dobby)</label>
     </fieldset>
@@ -243,7 +262,7 @@ dialog::backdrop{background:rgba(20,16,10,.55)}
     <p style="margin:8px 0 12px;font-size:15px">Secure checkout by Whop. Card, Apple Pay or PayPal. 30-day refund guarantee.</p>
     <label for="proKey"><b>Got a code from a guild, newsletter or teacher? Type it here. Already have Pro? Enter the email you used at checkout.</b></label>
     <div class="row" style="margin-top:6px"><input type="text" autocomplete="email" id="proKey" placeholder="you@example.com or code" style="flex:1 1 220px"><button type="button" class="btn ghost" id="btnUnlock">Unlock Pro</button></div>
-    <div id="proMsg" style="margin-top:6px" role="status"></div>
+    <div id="proMsg" style="margin-top:6px" role="status" aria-live="polite"></div>
   </div>
 </section>
 
@@ -251,10 +270,11 @@ dialog::backdrop{background:rgba(20,16,10,.55)}
   <p style="margin:0 0 8px"><b>Know a weaver who keeps their place with a pin and a sticky note?</b> Send them the page. It works the same for them, and their drafts stay on their own device.</p>
   <button type="button" class="btn small ghost" id="btnShare">Copy a link to send them</button>
 </section>
+</main>
 
 <footer>
   <div class="row" style="justify-content:space-between">
-    <div class="row"><button type="button" class="btn small ghost" id="btnBackup">Save a backup file</button><label class="btn small ghost" for="fileIn" style="cursor:pointer">Load a backup</label><input type="file" id="fileIn" accept=".json,application/json" class="hide"></div>
+    <div class="row"><button type="button" class="btn small ghost" id="btnBackup">Save a backup file</button><label class="btn small ghost" for="fileIn" id="btnLoadBackup" tabindex="0" style="cursor:pointer">Load a backup</label><input type="file" id="fileIn" accept=".json,application/json" class="hide"></div>
     <span>Drafts and places are kept in this browser. Nothing is uploaded.</span>
   </div>
   <p style="margin:14px 0 0">Treadle Mark is made by Sam's Bench · <a href="https://samsbench.com/">All tools at samsbench.com</a>. It reads WIF files from any weaving program (WeaveIt, Fiberworks, iWeaveIt, WeavePoint, Pixeloom, Handweaving.net and others). Check the first repeat against your printed draft.</p>
@@ -266,11 +286,12 @@ dialog::backdrop{background:rgba(20,16,10,.55)}
 </div>
 
 <div id="weave" class="hide">
-  <div class="wbar">
+  <header class="wbar">
     <button type="button" class="btn small ghost" id="wHome">← Drafts</button>
-    <span class="name" id="wName"></span>
+    <h1 class="name" id="wName"></h1>
     <button type="button" class="btn small ghost" id="wSet">Settings</button>
-  </div>
+  </header>
+  <main class="wmain" id="weaveMain">
   <div class="sampleBar hide" id="sampleBar"><span>Sample draft (4-shaft point twill) — step through to test, or open your own draft anytime.</span><button type="button" class="btn small" id="wClearSample">Clear sample &amp; start mine</button></div>
   <p id="wNoSave" class="err hide" style="margin:8px 16px 0">This browser isn't saving your place. Private browsing does this, or the browser's storage is full: save a backup file from the drafts page.</p>
   <div class="wbody">
@@ -297,6 +318,7 @@ dialog::backdrop{background:rgba(20,16,10,.55)}
     <button type="button" class="btn ghost" id="wBack" aria-label="Back one pick">Back</button>
     <button type="button" class="btn" id="wNext">Woven · next pick</button>
   </div>
+  </main>
 </div>
 
 <dialog id="setDlg" aria-labelledby="setTitle">
@@ -322,7 +344,7 @@ dialog::backdrop{background:rgba(20,16,10,.55)}
   </div>
   <div class="set">
     <h3>Go to a pick</h3>
-    <div class="row"><input type="number" id="setJump" min="1" style="width:110px" aria-label="Pick number"><button type="button" class="btn small" id="setJumpGo">Go</button><span id="setJumpMsg"></span></div>
+    <div class="row"><input type="number" id="setJump" min="1" style="width:110px" aria-label="Pick number"><button type="button" class="btn small" id="setJumpGo">Go</button><span id="setJumpMsg" aria-live="polite"></span></div>
     <label class="opt" style="margin-top:8px">Picks per inch <input type="number" id="setPpi" min="0" step="0.5" style="width:90px"> (shows how much you've woven)</label>
   </div>
   <div class="set" id="setTabby">
@@ -330,14 +352,14 @@ dialog::backdrop{background:rgba(20,16,10,.55)}
     <p style="margin:0 0 6px;font-size:15px" id="tabbyTxt">Overshot and other drafts often leave the tabby out. Add a tabby pick after every pattern pick, on these two treadles by turns:</p>
     <div class="row" id="tabbyAdd"><label class="opt">A <input type="number" id="tabA" min="1" max="64" style="width:70px"></label><label class="opt">B <input type="number" id="tabB" min="1" max="64" style="width:70px"></label><button type="button" class="btn small" id="tabGo">Add tabby</button></div>
     <button type="button" class="btn small ghost hide" id="tabOff">Take the tabby out again</button>
-    <div id="tabMsg" style="margin-top:6px"></div>
+    <div id="tabMsg" style="margin-top:6px" aria-live="polite"></div>
   </div>
   <div class="set">
     <h3>Weaving plan</h3>
     <p style="margin:0 0 6px;font-size:15px">Which picks to weave, how many times. Leave the last count empty to keep repeating.</p>
     <div class="blocks" id="blocks"></div>
     <div class="row"><button type="button" class="btn small ghost" id="blkAdd">Add a block</button><button type="button" class="btn small" id="blkSave">Use this plan</button></div>
-    <div id="blkMsg" style="margin-top:6px"></div>
+    <div id="blkMsg" style="margin-top:6px" aria-live="polite"></div>
   </div>
   <div class="set">
     <h3>This draft</h3>
@@ -852,6 +874,7 @@ function readWif(file){
   rd.readAsArrayBuffer(file);
 }
 $('wayWif').addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); $('wifIn').click(); } });
+$('btnLoadBackup').addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); $('fileIn').click(); } });
 $('wifIn').addEventListener('change', function(){ readWif(this.files && this.files[0]); this.value = ''; });
 ['dragenter', 'dragover'].forEach(function(t){ document.addEventListener(t, function(e){ if(!$('home').classList.contains('hide')){ e.preventDefault(); $('ways').classList.add('drop'); } }); });
 ['dragleave', 'drop'].forEach(function(t){ document.addEventListener(t, function(e){ $('ways').classList.remove('drop'); }); });
@@ -943,12 +966,14 @@ function openWeave(id){
   var p = find(id); if(!p) return;
   CUR = p; p.touched = Date.now(); save();
   $('home').classList.add('hide'); $('weave').classList.remove('hide');
+  if($('skipLink')) $('skipLink').setAttribute('href', '#weaveMain');
   if(location.hash !== '#weave') try{ history.pushState({w:id}, '', '#weave'); }catch(e){}
   window.scrollTo(0, 0); renderWeave(); wake(true);
 }
 function goHome(fromPop){
   CUR = null; wake(false);
   $('weave').classList.add('hide'); $('home').classList.remove('hide');
+  if($('skipLink')) $('skipLink').setAttribute('href', '#homeMain');
   if(!fromPop && location.hash === '#weave') try{ history.back(); }catch(e){}
   renderList(); renderPro();
 }
@@ -1310,7 +1335,7 @@ function printTreadlingSheet(p){
     h += '<p class="pmeta"><b>Weaving plan:</b> ' + p.plan.map(function(b, i){ return 'Block ' + (i + 1) + ': picks ' + b.from + '–' + b.to + ' × ' + (b.times || '∞'); }).join(' · ') + '</p>';
   }
   if(d.mode === 'treadle' && d.tieup.length){
-    h += '<table><thead><tr><th>Treadle</th><th>Shafts tied</th></tr></thead><tbody>' + d.tieup.map(function(t, i){ return '<tr><td>' + (i + 1) + '</td><td>' + esc(t.length ? t.join(', ') : '—') + '</td></tr>'; }).join('') + '</tbody></table>';
+    h += '<table><thead><tr><th scope="col">Treadle</th><th scope="col">Shafts tied</th></tr></thead><tbody>' + d.tieup.map(function(t, i){ return '<tr><td>' + (i + 1) + '</td><td>' + esc(t.length ? t.join(', ') : '—') + '</td></tr>'; }).join('') + '</tbody></table>';
   }
   h += '<div class="pgrid">';
   for(var i = 0; i < d.picks.length; i++){
